@@ -79,7 +79,7 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
             // Refraksi dalam: sampel digeser menjauhi pusat panel, makin kuat di tepi.
             " vec2 d=vUv-vec2(0.5,0.5);" +
             " float edge=smoothstep(0.18,0.5,length(d));" +
-            " vec2 refr=d*edge*0.022;" +
+            " vec2 refr=d*edge*0.045;" +
             // Dispersi kromatik tipis di tepi kaca.
             " float r=texture2D(uBlur,vUv-refr*1.15).r;" +
             " float g=texture2D(uBlur,vUv-refr).g;" +
@@ -87,14 +87,14 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
             " vec3 c=vec3(r,g,b);" +
             // Saturasi dinaikkan agar warna di balik kaca terasa hidup.
             " float lum=dot(c,vec3(0.299,0.587,0.114));" +
-            " c=mix(vec3(lum),c,1.18);" +
+            " c=mix(vec3(lum),c,1.28);" +
             // Kilau specular dari atas + rim light di tepi atas/bawah.
-            " float spec=pow(max(0.0,1.0-abs(vUv.y-0.92)*6.0),3.0)*0.35;" +
-            " float rim=smoothstep(0.46,0.5,abs(d.y))*0.25+smoothstep(0.46,0.5,abs(d.x))*0.12;" +
+            " float spec=pow(max(0.0,1.0-abs(vUv.y-0.92)*6.0),3.0)*0.55;" +
+            " float rim=smoothstep(0.46,0.5,abs(d.y))*0.42+smoothstep(0.46,0.5,abs(d.x))*0.22;" +
             // Bayangan dalam di tepi bawah untuk kedalaman.
-            " float innerShadow=smoothstep(0.5,0.30,vUv.y)*0.12;" +
+            " float innerShadow=smoothstep(0.5,0.30,vUv.y)*0.20;" +
             " c=c+spec+rim-innerShadow;" +
-            " c=mix(c,vec3(1.0),0.10);" +
+            " c=mix(c,vec3(1.0),0.04);" +
             " vec2 p=(vUv-uRect.xy)*uRes; vec2 halfSize=uRect.zw*uRes*0.5;" +
             " vec2 q=abs(p-halfSize)-halfSize+vec2(uRadius);" +
             " float sdf=length(max(q,0.0))+min(max(q.x,q.y),0.0)-uRadius;" +
@@ -247,7 +247,7 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texA);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(programComposite, "uBlur"), 0);
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programComposite, "uAlpha"), 0.92f);
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(programComposite, "uAlpha"), 0.78f);
         GLES20.glUniform2f(GLES20.glGetUniformLocation(programComposite, "uTexel"), 1f / smallW, 1f / smallH);
         // Area widget (atas) dan dock (bawah), koordinat GL dari bawah.
         int rectLoc = GLES20.glGetUniformLocation(programComposite, "uRect");
