@@ -40,7 +40,7 @@ public class WeatherIconView extends View {
                 p.setStrokeWidth(4f); p.setStyle(Paint.Style.STROKE);
                 for (int i = -1; i <= 1; i++) {
                     float x = cx + i * h * 0.22f;
-                    float y = cy + h * 0.30f + t * h * 0.18f;
+                    float y = cy + h * 0.30f + Math.min(t, 0.6f) * h * 0.10f;
                     cv.drawLine(x, y, x - 6f, y + h * 0.16f, p);
                 }
             }

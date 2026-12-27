@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
     private LinearLayout dock;
     private TextView clockView;
     private TextView weatherView;
-    private WeatherIconView weatherIconRef;
+    private WeatherIconView weatherIconRef, forecastIcon1, forecastIcon2;
     private GlassVideoView videoView;
     private MediaPlayer player;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -229,6 +229,7 @@ foldPulse();
                                 int c2 = codes.getInt(i + k);
                                 String d2 = c2 == 0 ? "CERAH" : c2 <= 3 ? "BERAWAN" : c2 <= 48 ? "BERKABUT"
                                         : c2 <= 67 ? "HUJAN" : c2 <= 82 ? "HUJAN DERAS" : "BADAI";
+                                prefs.edit().putInt("weatherCode" + k, c2).apply();
                                 text += "\n+" + k + " JAM · " + d2 + " · "
                                         + Math.round(temps.getDouble(i + k)) + "\u00B0C";
                             }
@@ -258,7 +259,9 @@ foldPulse();
                 } catch (Exception ignored3) {}
                 final String ftext = text;
                 runOnUiThread(() -> { if (weatherView != null) weatherView.setText(ftext);
-                    if (weatherIconRef != null) weatherIconRef.setCode(code); });
+                    if (weatherIconRef != null) weatherIconRef.setCode(code);
+                    if (forecastIcon1 != null) forecastIcon1.setCode(prefs.getInt("weatherCode1", 3));
+                    if (forecastIcon2 != null) forecastIcon2.setCode(prefs.getInt("weatherCode2", 3)); });
                 if (!prev.isEmpty() && !prev.equals(desc)) notifyWeather(desc, temp);
             } catch (Exception ignored) {}
         }).start();
@@ -456,6 +459,24 @@ foldPulse();
         weatherView.setLetterSpacing(0.14f);
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
         wlp.topMargin = dp(8);
+        LinearLayout forecastRow = new LinearLayout(this);
+        forecastRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int k = 1; k <= 2; k++) {
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            WeatherIconView fi = new WeatherIconView(this);
+            fi.setCode(prefs.getInt("weatherCode" + k, 3));
+            if (k == 1) forecastIcon1 = fi; else forecastIcon2 = fi;
+            cell.addView(fi, new LinearLayout.LayoutParams(dp(40), dp(32)));
+            TextView fl = new TextView(this);
+            fl.setText("+" + k + " JAM");
+            fl.setTextColor(Color.WHITE); fl.setTextSize(8);
+            fl.setTypeface(android.graphics.Typeface.MONOSPACE);
+            cell.addView(fl);
+            forecastRow.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        leftBlock.addView(forecastRow);
         ScrollView infoSlide = new ScrollView(this);
         infoSlide.setVerticalScrollBarEnabled(false);
         infoSlide.setFadingEdgeLength(dp(16));
