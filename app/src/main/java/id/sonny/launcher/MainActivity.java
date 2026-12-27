@@ -421,7 +421,7 @@ foldPulse();
         clockView.setTextSize(44);
         clockView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
         clockView.setLetterSpacing(0.08f);
-        homeLayer.addView(clockView);
+        clockView.setVisibility(View.GONE);
 
         TextView dateView = new TextView(this);
         dateView.setTextColor(Color.argb(230, 255, 255, 255));
@@ -430,7 +430,7 @@ foldPulse();
         dateView.setLetterSpacing(0.18f);
         dateView.setAllCaps(true);
         dateView.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("id", "ID")).format(new Date()));
-        homeLayer.addView(dateView);
+        dateView.setVisibility(View.GONE);
 
         LinearLayout widget = new LinearLayout(this);
         widgetPanel = widget;
@@ -450,13 +450,29 @@ foldPulse();
         leftBlock.addView(cloud);
         weatherView = new TextView(this);
         weatherView.setText(prefs.getString("weatherText", "CUACA · MEMUAT..."));
-        weatherView.setTextColor(Color.WHITE); weatherView.setTextSize(13);
+        weatherView.setTextColor(Color.WHITE); weatherView.setTextSize(11);
         weatherView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
         weatherView.setLetterSpacing(0.14f);
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
         wlp.topMargin = dp(8);
-        leftBlock.addView(weatherView, wlp);
-        LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(0, -2, 1f);
+        ScrollView infoSlide = new ScrollView(this);
+        infoSlide.setVerticalScrollBarEnabled(false);
+        infoSlide.setFadingEdgeLength(dp(16));
+        infoSlide.setVerticalFadingEdgeEnabled(true);
+        infoSlide.addView(weatherView);
+        leftBlock.addView(infoSlide, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // Slide otomatis di dalam frame kiri saja.
+        handler.postDelayed(new Runnable() {
+            public void run() {
+                int max = weatherView.getHeight() - infoSlide.getHeight();
+                if (max > 0) {
+                    int next = infoSlide.getScrollY() + dp(44);
+                    infoSlide.smoothScrollTo(0, next > max ? 0 : next);
+                }
+                handler.postDelayed(this, 3500);
+            }
+        }, 3500);
+        LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(0, dp(150), 1f);
         lbp.rightMargin = dp(10);
         widget.addView(leftBlock, lbp);
         LinearLayout rightBlock = new LinearLayout(this);
@@ -467,12 +483,19 @@ foldPulse();
         rightBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
         TextView bigClock = new TextView(this);
         bigClock.setText(new SimpleDateFormat("HH\nmm", Locale.ROOT).format(new Date()));
-        bigClock.setTextColor(Color.WHITE); bigClock.setTextSize(40);
+        bigClock.setTextColor(Color.WHITE); bigClock.setTextSize(30);
         bigClock.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
         bigClock.setLetterSpacing(0.18f);
         bigClock.setGravity(Gravity.CENTER);
         rightBlock.addView(bigClock);
-        widget.addView(rightBlock, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView dateIn = new TextView(this);
+        dateIn.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("id", "ID")).format(new Date()));
+        dateIn.setTextColor(Color.WHITE); dateIn.setTextSize(10);
+        dateIn.setTypeface(android.graphics.Typeface.MONOSPACE);
+        dateIn.setLetterSpacing(0.14f); dateIn.setAllCaps(true);
+        dateIn.setGravity(Gravity.CENTER);
+        rightBlock.addView(dateIn);
+        widget.addView(rightBlock, new LinearLayout.LayoutParams(0, dp(150), 1f));
         fetchWeather();
         homeLayer.addView(widget, wp);
         boolean vertical = prefs.getBoolean("slideVertical", false);
