@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onResume() {
+        foldPulse();
         super.onResume();
         playedThisHome = false;
         handler.post(widthWatcher);
@@ -132,17 +133,23 @@ public class MainActivity extends Activity {
             int w = getResources().getDisplayMetrics().widthPixels;
             if (watchedWidth > 0 && Math.abs(w - watchedWidth) > dp(60)) {
                 // Lebar layar berubah (fold/unfold): denyut frost kiri + blur.
-                android.animation.ValueAnimator pulse =
-                        android.animation.ValueAnimator.ofFloat(38f, 0f);
-                pulse.setDuration(650);
-                pulse.setInterpolator(new android.view.animation.DecelerateInterpolator());
-                pulse.addUpdateListener(a -> applyFoldBlur((Float) a.getAnimatedValue()));
-                pulse.start();
+foldPulse();
             }
             watchedWidth = w;
             handler.postDelayed(this, 90);
         }
     };
+
+    private void foldPulse() {
+        handler.postDelayed(() -> {
+            android.animation.ValueAnimator pulse =
+                    android.animation.ValueAnimator.ofFloat(40f, 0f);
+            pulse.setDuration(900);
+            pulse.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            pulse.addUpdateListener(a -> applyFoldBlur((Float) a.getAnimatedValue()));
+            pulse.start();
+        }, 140);
+    }
 
     private void applyFoldBlur(float radius) {
         if (foldOverlay != null) {
@@ -177,6 +184,7 @@ public class MainActivity extends Activity {
         super.onConfigurationChanged(newConfig);
         // Lipat/buka foldable: bangun ulang layout agar grid & ikon sesuai layar aktif.
         buildUi();
+        foldPulse();
         android.animation.ValueAnimator pulse =
                 android.animation.ValueAnimator.ofFloat(34f, 0f);
         pulse.setDuration(520);
@@ -277,11 +285,23 @@ public class MainActivity extends Activity {
         pagerLp.leftMargin = -dp(20); pagerLp.rightMargin = -dp(20);
         homeLayer.addView(pager, pagerLp);
         // Snap ke halaman terdekat setelah geser.
+        final float[] downX = new float[1];
+        final int[] startPage = new int[1];
         pager.setOnTouchListener((v, e) -> {
-            if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
-                int pageW = Math.max(1, pager.getWidth());
-                int page = Math.round((float) pager.getScrollX() / pageW);
-                handler.postDelayed(() -> pager.smoothScrollTo(page * pageW, 0), 60);
+            int pageW = Math.max(1, pager.getWidth());
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                downX[0] = e.getX();
+                startPage[0] = Math.round((float) pager.getScrollX() / pageW);
+            } else if (e.getAction() == MotionEvent.ACTION_UP
+                    || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                float dx = e.getX() - downX[0];
+                int page = startPage[0];
+                // Swipe ringan saja (24dp) sudah pindah halaman.
+                if (dx < -dp(24)) page++;
+                else if (dx > dp(24)) page--;
+                page = Math.max(0, page);
+                final int target = page;
+                handler.postDelayed(() -> pager.smoothScrollTo(target * pageW, 0), 40);
             }
             return false;
         });
