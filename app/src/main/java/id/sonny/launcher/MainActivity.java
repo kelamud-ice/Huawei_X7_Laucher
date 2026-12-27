@@ -238,7 +238,9 @@ foldPulse();
         foldOverlay = new View(this);
         android.graphics.drawable.GradientDrawable frost =
                 new android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        innerScreen()
+                            ? android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT
+                            : android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT,
                         new int[]{Color.argb(215, 215, 230, 255), Color.argb(120, 215, 230, 255), Color.argb(40, 215, 230, 255),
                                 Color.TRANSPARENT});
         foldOverlay.setBackground(frost);
@@ -386,7 +388,7 @@ foldPulse();
         pagesRow.removeAllViews();
         int rows = innerScreen() ? 4 : 5;
         int perPage = columns() * rows;
-        int pageW = getResources().getDisplayMetrics().widthPixels;
+        int pageW = pager != null && pager.getWidth() > 0 ? pager.getWidth() : getResources().getDisplayMetrics().widthPixels;
         for (int start = 0; start < apps.size(); start += perPage) {
             GridLayout grid = new GridLayout(this);
             grid.setColumnCount(columns());
