@@ -667,6 +667,28 @@ foldPulse();
         return b;
     }
 
+    private FrameLayout badgeWrap(AppInfo a, View icon) {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.addView(icon, new FrameLayout.LayoutParams(-1, -1));
+        Integer c = BadgeListener.COUNTS.get(a.component.getPackageName());
+        if (c != null && c > 0) {
+            TextView badge = new TextView(this);
+            badge.setText(c > 99 ? "99+" : String.valueOf(c));
+            badge.setTextColor(Color.WHITE);
+            badge.setTextSize(10);
+            badge.setGravity(Gravity.CENTER);
+            badge.setPadding(dp(5), dp(1), dp(5), dp(1));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(Color.rgb(255, 59, 48));
+            bg.setCornerRadius(dp(10));
+            badge.setBackground(bg);
+            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-2, -2);
+            blp.gravity = Gravity.TOP | Gravity.END;
+            wrap.addView(badge, blp);
+        }
+        return wrap;
+    }
+
     private View appCell(AppInfo a, boolean withLabel) {
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
