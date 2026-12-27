@@ -606,7 +606,7 @@ foldPulse();
             }
             return true;
         });
-        dock.setPadding(dp(10), dp(14), dp(10), dp(14));
+        dock.setPadding(dp(10), dp(8), dp(10), dp(8));
         dock.setClipChildren(false); dock.setClipToPadding(false);
         android.widget.HorizontalScrollView dockScroll =
                 new android.widget.HorizontalScrollView(this);
