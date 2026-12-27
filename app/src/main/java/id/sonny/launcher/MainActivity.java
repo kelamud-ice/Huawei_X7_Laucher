@@ -116,8 +116,9 @@ public class MainActivity extends Activity {
             long now = System.currentTimeMillis();
             if (lastHinge >= 0 && now - lastHingeTime > 16) {
                 float velocity = Math.abs(angle - lastHinge);
-                // Makin cepat melipat/membuka, makin kuat blur transisinya.
-                float radius = Math.min(34f, velocity * 4.5f + 6f);
+                // Blur mengikuti persentase bukaan: 0 derajat tertutup, 180 terbuka penuh.
+                float openness = Math.max(0f, Math.min(1f, angle / 180f));
+                float radius = Math.min(40f, (1f - openness) * 36f + velocity * 2f + 4f);
                 applyFoldBlur(radius);
                 handler.removeCallbacks(clearFoldBlur);
                 handler.postDelayed(clearFoldBlur, 180);
@@ -140,6 +141,26 @@ foldPulse();
             handler.postDelayed(this, 90);
         }
     };
+
+    private int[] frostColors() {
+        int base = Color.rgb(180, 205, 240);
+        try {
+            android.graphics.drawable.Drawable d =
+                    android.app.WallpaperManager.getInstance(this).getDrawable();
+            if (d != null) {
+                Bitmap b = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                d.setBounds(0, 0, 1, 1); d.draw(c);
+                base = b.getPixel(0, 0);
+            }
+        } catch (Exception ignored) {}
+        // Campur warna background dengan putih agar frost menyatu dengan wallpaper.
+        int r = (Color.red(base) + 255) / 2;
+        int g = (Color.green(base) + 255) / 2;
+        int bl = (Color.blue(base) + 255) / 2;
+        return new int[]{Color.argb(215, r, g, bl), Color.argb(120, r, g, bl),
+                Color.argb(40, r, g, bl), Color.TRANSPARENT};
+    }
 
     private View edgeView(android.graphics.drawable.GradientDrawable.Orientation o) {
         View v = new View(this);
@@ -279,8 +300,7 @@ foldPulse();
                         innerScreen()
                             ? android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT
                             : android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT,
-                        new int[]{Color.argb(215, 215, 230, 255), Color.argb(120, 215, 230, 255), Color.argb(40, 215, 230, 255),
-                                Color.TRANSPARENT});
+                        frostColors());
         foldOverlay.setBackground(frost);
         foldOverlay.setAlpha(0f);
         foldOverlay.setClickable(false);
