@@ -658,16 +658,16 @@ foldPulse();
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
-        iv.setElevation(dp(2));
+        iv.setElevation(dp(1));
         iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
             public void getOutline(View v, android.graphics.Outline o) {
                 o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14));
             }
         });
         iv.setClipToOutline(true);
-        int iconSize = Math.min(dp(56),
-                (getResources().getDisplayMetrics().widthPixels - dp(60))
-                        / (innerScreen() ? 10 : 5) - dp(14));
+        int iconSize = Math.min(dp(52),
+                (getResources().getDisplayMetrics().widthPixels - dp(90))
+                        / (innerScreen() ? 10 : 5) - dp(22));
         cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
         if (withLabel && showLabels()) {
             TextView tv = new TextView(this);
@@ -726,16 +726,16 @@ foldPulse();
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
-        iv.setElevation(dp(2));
+        iv.setElevation(dp(1));
         iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
             public void getOutline(View v, android.graphics.Outline o) {
                 o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14));
             }
         });
         iv.setClipToOutline(true);
-        int iconSize = Math.min(dp(56),
-                (getResources().getDisplayMetrics().widthPixels - dp(60))
-                        / (innerScreen() ? 10 : 5) - dp(14));
+        int iconSize = Math.min(dp(52),
+                (getResources().getDisplayMetrics().widthPixels - dp(90))
+                        / (innerScreen() ? 10 : 5) - dp(22));
         cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
         wrap.addView(cell);
         TextView minus = new TextView(this);
@@ -785,7 +785,7 @@ foldPulse();
             pagesRow.addView(grid, new LinearLayout.LayoutParams(-1, -2));
             dockRow.removeAllViews();
             int vis = innerScreen() ? 10 : 5;
-            int cw = (getResources().getDisplayMetrics().widthPixels - dp(60)) / vis;
+            int cw = (getResources().getDisplayMetrics().widthPixels - dp(90)) / vis;
             for (AppInfo a : dockApps()) {
                 dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
             }
@@ -809,7 +809,7 @@ foldPulse();
         }
         dockRow.removeAllViews();
         int vis = innerScreen() ? 10 : 5;
-        int cw = (getResources().getDisplayMetrics().widthPixels - dp(60)) / vis;
+        int cw = (getResources().getDisplayMetrics().widthPixels - dp(90)) / vis;
         for (AppInfo a : dockApps()) {
             dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
         }
