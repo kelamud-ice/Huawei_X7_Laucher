@@ -360,14 +360,15 @@ foldPulse();
     private android.graphics.drawable.Drawable liquidGlass(int radius) {
         GradientDrawable base = glass(radius);
         GradientDrawable spec = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.argb(90, 255, 255, 255), Color.argb(18, 255, 255, 255),
-                        Color.TRANSPARENT, Color.argb(36, 0, 0, 0)});
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.argb(130, 255, 255, 255), Color.argb(55, 255, 255, 255),
+                        Color.argb(10, 255, 255, 255), Color.TRANSPARENT,
+                        Color.argb(28, 255, 255, 255), Color.argb(48, 0, 0, 0)});
         spec.setCornerRadius(dp(radius));
         GradientDrawable rim = new GradientDrawable();
         rim.setCornerRadius(dp(radius));
         rim.setColor(Color.TRANSPARENT);
-        rim.setStroke(dp(1), Color.argb(170, 255, 255, 255));
+        rim.setStroke(dp(1), Color.argb(90, 255, 255, 255));
         return new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[]{base, spec, rim});
     }

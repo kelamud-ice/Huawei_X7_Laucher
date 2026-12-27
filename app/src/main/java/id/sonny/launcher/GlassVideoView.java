@@ -89,7 +89,7 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
             " float lum=dot(c,vec3(0.299,0.587,0.114));" +
             " c=mix(vec3(lum),c,1.28);" +
             // Kilau specular dari atas + rim light di tepi atas/bawah.
-            " float spec=pow(max(0.0,1.0-abs(vUv.y-0.92)*6.0),3.0)*0.55;" +
+            " float spec=pow(max(0.0,1.0-abs((vUv.x+vUv.y)*0.5-0.82)*4.0),3.0)*0.45+pow(max(0.0,1.0-abs(vUv.y-0.92)*6.0),3.0)*0.35;" +
             " float rim=smoothstep(0.46,0.5,abs(d.y))*0.42+smoothstep(0.46,0.5,abs(d.x))*0.22;" +
             // Bayangan dalam di tepi bawah untuk kedalaman.
             " float innerShadow=smoothstep(0.5,0.30,vUv.y)*0.20;" +
