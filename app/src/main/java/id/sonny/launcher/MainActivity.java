@@ -154,10 +154,10 @@ foldPulse();
                 base = b.getPixel(0, 0);
             }
         } catch (Exception ignored) {}
-        // Campur warna background dengan putih agar frost menyatu dengan wallpaper.
-        int r = (Color.red(base) + 255) / 2;
-        int g = (Color.green(base) + 255) / 2;
-        int bl = (Color.blue(base) + 255) / 2;
+        // Campur warna background dengan hitam agar frost gelap menyatu dengan wallpaper.
+        int r = Color.red(base) / 3;
+        int g = Color.green(base) / 3;
+        int bl = Color.blue(base) / 3;
         return new int[]{Color.argb(215, r, g, bl), Color.argb(120, r, g, bl),
                 Color.argb(40, r, g, bl), Color.TRANSPARENT};
     }
@@ -165,7 +165,7 @@ foldPulse();
     private View edgeView(android.graphics.drawable.GradientDrawable.Orientation o) {
         View v = new View(this);
         v.setBackground(new android.graphics.drawable.GradientDrawable(o,
-                new int[]{Color.argb(150, 200, 220, 255), Color.TRANSPARENT}));
+                new int[]{Color.argb(170, 0, 0, 0), Color.TRANSPARENT}));
         v.setAlpha(0f); v.setClickable(false);
         return v;
     }
