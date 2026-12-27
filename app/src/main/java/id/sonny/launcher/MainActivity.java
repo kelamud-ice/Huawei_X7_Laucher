@@ -125,6 +125,23 @@ public class MainActivity extends Activity {
     };
 
     private final Runnable clearFoldBlur = () -> applyFoldBlur(0f);
+    private int watchedWidth = 0;
+    private final Runnable widthWatcher = new Runnable() {
+        public void run() {
+            int w = getResources().getDisplayMetrics().widthPixels;
+            if (watchedWidth > 0 && Math.abs(w - watchedWidth) > dp(60)) {
+                // Lebar layar berubah (fold/unfold): denyut frost kiri + blur.
+                android.animation.ValueAnimator pulse =
+                        android.animation.ValueAnimator.ofFloat(38f, 0f);
+                pulse.setDuration(650);
+                pulse.setInterpolator(new android.view.animation.DecelerateInterpolator());
+                pulse.addUpdateListener(a -> applyFoldBlur((Float) a.getAnimatedValue()));
+                pulse.start();
+            }
+            watchedWidth = w;
+            handler.postDelayed(this, 90);
+        }
+    };
 
     private void applyFoldBlur(float radius) {
         if (foldOverlay != null) {
@@ -212,7 +229,7 @@ public class MainActivity extends Activity {
         android.graphics.drawable.GradientDrawable frost =
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                        new int[]{Color.argb(170, 210, 225, 255), Color.argb(60, 210, 225, 255),
+                        new int[]{Color.argb(215, 215, 230, 255), Color.argb(120, 215, 230, 255), Color.argb(40, 215, 230, 255),
                                 Color.TRANSPARENT});
         foldOverlay.setBackground(frost);
         foldOverlay.setAlpha(0f);
