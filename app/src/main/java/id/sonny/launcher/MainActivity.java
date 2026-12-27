@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     private LinearLayout dock;
     private TextView clockView;
     private TextView weatherView;
+    private WeatherIconView weatherIconRef;
     private GlassVideoView videoView;
     private MediaPlayer player;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -236,7 +237,7 @@ foldPulse();
                     }
                 } catch (Exception ignored2) {}
                 String prev = prefs.getString("weatherDesc", "");
-                prefs.edit().putString("weatherText", text)
+                prefs.edit().putInt("weatherCode", code).putString("weatherText", text)
                         .putString("weatherDesc", desc).apply();
                 text += "\n\u25CF MINUM AIR · JANGAN LUPA 1 GELAS";
                 try {
@@ -256,7 +257,8 @@ foldPulse();
                     }
                 } catch (Exception ignored3) {}
                 final String ftext = text;
-                runOnUiThread(() -> { if (weatherView != null) weatherView.setText(ftext); });
+                runOnUiThread(() -> { if (weatherView != null) weatherView.setText(ftext);
+                    if (weatherIconRef != null) weatherIconRef.setCode(code); });
                 if (!prev.isEmpty() && !prev.equals(desc)) notifyWeather(desc, temp);
             } catch (Exception ignored) {}
         }).start();
@@ -443,11 +445,10 @@ foldPulse();
         leftBlock.setBackground(glass(28));
         leftBlock.setElevation(dp(6));
         leftBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
-        TextView cloud = new TextView(this);
-        cloud.setText("\u25CF\u25CF\u25CF\u25CF\n\u25CF\u25CF\u25CF\u25CF\u25CF\u25CF\n\u25CF\u25CF\u25CF\u25CF\u25CF\u25CF\u25CF");
-        cloud.setTextColor(Color.WHITE); cloud.setTextSize(11);
-        cloud.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        leftBlock.addView(cloud);
+        WeatherIconView weatherIcon = new WeatherIconView(this);
+        weatherIcon.setCode(prefs.getInt("weatherCode", 3));
+        weatherIconRef = weatherIcon;
+        leftBlock.addView(weatherIcon, new LinearLayout.LayoutParams(-1, dp(56)));
         weatherView = new TextView(this);
         weatherView.setText(prefs.getString("weatherText", "CUACA · MEMUAT..."));
         weatherView.setTextColor(Color.WHITE); weatherView.setTextSize(11);
