@@ -33,11 +33,17 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
     private volatile boolean frameAvailable = false;
     private volatile boolean running = false;
     private float blurScale = 0.25f;
-    private final float[] rectWidget = {0.04f, 0.70f, 0.92f, 0.16f};
+    private final float[] rectWidget = {0.04f, 0.70f, 0.44f, 0.16f};
+    private final float[] rectRight = {0.52f, 0.70f, 0.44f, 0.16f};
     private final float[] rectDock = {0.04f, 0.02f, 0.92f, 0.11f};
 
     public void setGlassRects(float[] widget, float[] dock) {
-        System.arraycopy(widget, 0, rectWidget, 0, 4);
+        setGlassRects(widget, widget, dock);
+    }
+
+    public void setGlassRects(float[] left, float[] right, float[] dock) {
+        System.arraycopy(left, 0, rectWidget, 0, 4);
+        System.arraycopy(right, 0, rectRight, 0, 4);
         System.arraycopy(dock, 0, rectDock, 0, 4);
         requestRender();
     }
@@ -251,6 +257,8 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
         GLES20.glUniform1f(GLES20.glGetUniformLocation(programComposite, "uRadius"), 28f * density);
         // Panel widget (atas) dan dock (bawah) sebagai rounded-rect di dalam frame.
         GLES20.glUniform4f(rectLoc, rectWidget[0], rectWidget[1], rectWidget[2], rectWidget[3]);
+        drawQuad(programComposite);
+        GLES20.glUniform4f(rectLoc, rectRight[0], rectRight[1], rectRight[2], rectRight[3]);
         drawQuad(programComposite);
         GLES20.glUniform4f(rectLoc, rectDock[0], rectDock[1], rectDock[2], rectDock[3]);
         drawQuad(programComposite);

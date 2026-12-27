@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
     private LinearLayout drawerLayer;
     private LinearLayout pagesRow;
     private android.widget.HorizontalScrollView pager;
-    private LinearLayout widgetPanel;
+    private LinearLayout widgetPanel, leftBlockRef, rightBlockRef;
     private View foldOverlay;
     private View edgeLeft, edgeRight, edgeTop, edgeBottom;
     private LinearLayout dock;
@@ -511,6 +511,7 @@ foldPulse();
         }, 3500);
         LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(0, dp(150), 1f);
         lbp.rightMargin = dp(10);
+        leftBlockRef = leftBlock;
         widget.addView(leftBlock, lbp);
         LinearLayout rightBlock = new LinearLayout(this);
         rightBlock.setOrientation(LinearLayout.VERTICAL);
@@ -533,6 +534,7 @@ foldPulse();
         dateIn.setLetterSpacing(0.14f); dateIn.setAllCaps(true);
         dateIn.setGravity(Gravity.CENTER);
         rightBlock.addView(dateIn);
+        rightBlockRef = rightBlock;
         widget.addView(rightBlock, new LinearLayout.LayoutParams(0, dp(150), 1f));
         fetchWeather();
         homeLayer.addView(widget, wp);
@@ -889,9 +891,11 @@ foldPulse();
         int W = root.getWidth(), H = root.getHeight();
         if (W == 0 || H == 0) return;
         int[] rootLoc = new int[2]; root.getLocationOnScreen(rootLoc);
-        float[] wr = new float[]{0f, 0f, 0f, 0f}; // blok atas kaca drawable, tanpa blur shader
+        float[] lr = leftBlockRef != null ? rectOf(leftBlockRef, rootLoc, W, H)
+                : rectOf(widgetPanel, rootLoc, W, H);
+        float[] rr = rightBlockRef != null ? rectOf(rightBlockRef, rootLoc, W, H) : lr;
         float[] dr = rectOf(dock, rootLoc, W, H);
-        videoView.setGlassRects(wr, dr);
+        videoView.setGlassRects(lr, rr, dr);
     }
 
     private float[] rectOf(View v, int[] rootLoc, int W, int H) {
