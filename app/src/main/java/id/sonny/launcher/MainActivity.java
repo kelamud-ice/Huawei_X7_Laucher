@@ -255,6 +255,10 @@ foldPulse();
             // Mode slide atas-bawah: seluruh home (jam, tanggal, judul, ikon, dock) ikut bergeser.
             ScrollView vscroll = new ScrollView(this);
             vscroll.setVerticalScrollBarEnabled(false);
+            vscroll.setFadingEdgeLength(dp(20));
+            vscroll.setVerticalFadingEdgeEnabled(true);
+            vscroll.setPadding(0, dp(20), 0, dp(110));
+            vscroll.setClipToPadding(false);
             vscroll.addView(homeLayer, new ScrollView.LayoutParams(-1, -2));
             final int[] lastY = new int[1];
             vscroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
@@ -326,6 +330,8 @@ foldPulse();
         boolean vertical = prefs.getBoolean("slideVertical", false);
         pager = new android.widget.HorizontalScrollView(this);
         pager.setHorizontalScrollBarEnabled(false);
+        pager.setFadingEdgeLength(dp(20));
+        pager.setHorizontalFadingEdgeEnabled(true);
         pagesRow = new LinearLayout(this);
         pagesRow.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         if (!vertical) pager.addView(pagesRow,
