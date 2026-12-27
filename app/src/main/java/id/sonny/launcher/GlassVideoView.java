@@ -247,14 +247,14 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texA);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(programComposite, "uBlur"), 0);
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programComposite, "uAlpha"), 0.78f);
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(programComposite, "uAlpha"), 0.88f);
         GLES20.glUniform2f(GLES20.glGetUniformLocation(programComposite, "uTexel"), 1f / smallW, 1f / smallH);
         // Area widget (atas) dan dock (bawah), koordinat GL dari bawah.
         int rectLoc = GLES20.glGetUniformLocation(programComposite, "uRect");
         int resLoc = GLES20.glGetUniformLocation(programComposite, "uRes");
         GLES20.glUniform2f(resLoc, width, height);
         float density = getResources().getDisplayMetrics().density;
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(programComposite, "uRadius"), 28f * density);
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(programComposite, "uRadius"), 36f * density);
         // Panel widget (atas) dan dock (bawah) sebagai rounded-rect di dalam frame.
         GLES20.glUniform4f(rectLoc, rectWidget[0], rectWidget[1], rectWidget[2], rectWidget[3]);
         drawQuad(programComposite);

@@ -457,7 +457,7 @@ foldPulse();
         // Blok kiri: cuaca, blok kanan: jam dot-matrix, keduanya kaca transparan seperti dock.
         LinearLayout leftBlock = new LinearLayout(this);
         leftBlock.setOrientation(LinearLayout.VERTICAL);
-        leftBlock.setBackground(liquidGlass(28));
+        leftBlock.setBackground(liquidGlass(36));
         leftBlock.setElevation(dp(3));
         leftBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
         WeatherIconView weatherIcon = new WeatherIconView(this);
@@ -513,7 +513,7 @@ foldPulse();
         LinearLayout rightBlock = new LinearLayout(this);
         rightBlock.setOrientation(LinearLayout.VERTICAL);
         rightBlock.setGravity(Gravity.CENTER);
-        rightBlock.setBackground(liquidGlass(28));
+        rightBlock.setBackground(liquidGlass(36));
         rightBlock.setElevation(dp(3));
         rightBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
         TextView bigClock = new TextView(this);
@@ -588,7 +588,7 @@ foldPulse();
         dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
-        dock.setBackground(liquidGlass(28));
+        dock.setBackground(liquidGlass(36));
         dock.setElevation(dp(3));
         dock.setOnDragListener((v, e) -> {
             if (e.getAction() == android.view.DragEvent.ACTION_DROP
