@@ -646,6 +646,13 @@ foldPulse();
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
+        iv.setElevation(dp(4));
+        iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14));
+            }
+        });
+        iv.setClipToOutline(true);
         cell.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
         if (withLabel && showLabels()) {
             TextView tv = new TextView(this);
@@ -704,6 +711,13 @@ foldPulse();
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
+        iv.setElevation(dp(4));
+        iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14));
+            }
+        });
+        iv.setClipToOutline(true);
         cell.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
         wrap.addView(cell);
         TextView minus = new TextView(this);
