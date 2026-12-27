@@ -1,0 +1,606 @@
+package id.sonny.launcher;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.LruCache;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.Surface;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    static class AppInfo {
+        String label; ComponentName component; Drawable icon;
+    }
+
+    private SharedPreferences prefs;
+    private final List<AppInfo> apps = new ArrayList<>();
+    private final LruCache<String, Bitmap> iconCache = new LruCache<>(8 * 1024 * 1024);
+    private FrameLayout root;
+    private LinearLayout homeLayer;
+    private LinearLayout drawerLayer;
+    private LinearLayout pagesRow;
+    private android.widget.HorizontalScrollView pager;
+    private LinearLayout widgetPanel;
+    private View foldOverlay;
+    private LinearLayout dock;
+    private TextView clockView;
+    private GlassVideoView videoView;
+    private MediaPlayer player;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean drawerOpen = false;
+    private boolean playedThisHome = false;
+    private float downY;
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    private boolean innerScreen() { return getResources().getDisplayMetrics().widthPixels > dp(600); }
+    private int columns() { return innerScreen() ? 7 : 4; }
+    private int glassAlpha() { return prefs.getInt("glass", 70); }
+    private boolean showLabels() { return prefs.getBoolean("labels", true); }
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("sonny", MODE_PRIVATE);
+        // Status bar & navigation transparan penuh, konten di belakangnya.
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        loadApps();
+        buildUi();
+        startClock();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        playedThisHome = false;
+        maybePlayVideo(true);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        pauseVideo();
+    }
+
+    private int lastWidth = 0;
+    private android.hardware.SensorManager sensorManager;
+    private float lastHinge = -1f;
+    private long lastHingeTime = 0;
+
+    private final android.hardware.SensorEventListener hingeListener =
+            new android.hardware.SensorEventListener() {
+        public void onSensorChanged(android.hardware.SensorEvent e) {
+            float angle = e.values[0];
+            long now = System.currentTimeMillis();
+            if (lastHinge >= 0 && now - lastHingeTime > 16) {
+                float velocity = Math.abs(angle - lastHinge);
+                // Makin cepat melipat/membuka, makin kuat blur transisinya.
+                float radius = Math.min(34f, velocity * 4.5f + 6f);
+                applyFoldBlur(radius);
+                handler.removeCallbacks(clearFoldBlur);
+                handler.postDelayed(clearFoldBlur, 180);
+            }
+            lastHinge = angle; lastHingeTime = now;
+        }
+        public void onAccuracyChanged(android.hardware.Sensor sensor, int accuracy) {}
+    };
+
+    private final Runnable clearFoldBlur = () -> applyFoldBlur(0f);
+
+    private void applyFoldBlur(float radius) {
+        if (foldOverlay != null) {
+            foldOverlay.setAlpha(Math.min(0.85f, radius / 34f));
+        }
+        if (homeLayer == null) return;
+        if (radius < 0.5f) {
+            homeLayer.setRenderEffect(null);
+            homeLayer.setScaleX(1f); homeLayer.setScaleY(1f);
+            homeLayer.setAlpha(1f);
+        } else {
+            homeLayer.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                    radius, radius, android.graphics.Shader.TileMode.CLAMP));
+            float scale = 1f - Math.min(0.03f, radius / 900f);
+            homeLayer.setScaleX(scale); homeLayer.setScaleY(scale);
+            homeLayer.setAlpha(1f - Math.min(0.18f, radius / 160f));
+        }
+    }
+
+    private void startHingeSensor() {
+        try {
+            sensorManager = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE);
+            android.hardware.Sensor hinge = sensorManager.getDefaultSensor(
+                    android.hardware.Sensor.TYPE_HINGE_ANGLE);
+            if (hinge != null) sensorManager.registerListener(hingeListener, hinge,
+                    android.hardware.SensorManager.SENSOR_DELAY_FASTEST);
+        } catch (Exception ignored) {}
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Lipat/buka foldable: bangun ulang layout agar grid & ikon sesuai layar aktif.
+        buildUi();
+        android.animation.ValueAnimator pulse =
+                android.animation.ValueAnimator.ofFloat(34f, 0f);
+        pulse.setDuration(520);
+        pulse.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        pulse.addUpdateListener(a -> applyFoldBlur((Float) a.getAnimatedValue()));
+        pulse.start();
+        maybePlayVideo(false);
+    }
+
+    @Override public void onBackPressed() {
+        if (drawerOpen) toggleDrawer(false);
+        // Di home screen, tombol back tidak keluar dari launcher.
+    }
+
+    private void loadApps() {
+        PackageManager pm = getPackageManager();
+        Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> list = pm.queryIntentActivities(intent, 0);
+        apps.clear();
+        for (ResolveInfo ri : list) {
+            if (ri.activityInfo.packageName.equals(getPackageName())) continue;
+            AppInfo a = new AppInfo();
+            a.label = ri.loadLabel(pm).toString();
+            a.component = new ComponentName(ri.activityInfo.packageName, ri.activityInfo.name);
+            a.icon = ri.loadIcon(pm);
+            apps.add(a);
+        }
+        Collections.sort(apps, (x, y) -> x.label.compareToIgnoreCase(y.label));
+    }
+
+    private GradientDrawable glass(int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(radius));
+        g.setColor(Color.argb(glassAlpha(), 255, 255, 255));
+        g.setStroke(dp(1), Color.argb(120, 255, 255, 255));
+        return g;
+    }
+
+    private void buildUi() {
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(16, 34, 64));
+
+        videoView = new GlassVideoView(this);
+        videoView.setVisibility(View.GONE);
+        root.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
+
+        homeLayer = new LinearLayout(this);
+        homeLayer.setOrientation(LinearLayout.VERTICAL);
+        homeLayer.setPadding(dp(20), dp(48), dp(20), dp(16));
+        root.addView(homeLayer, new FrameLayout.LayoutParams(-1, -1));
+        foldOverlay = new View(this);
+        android.graphics.drawable.GradientDrawable frost =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        new int[]{Color.argb(170, 210, 225, 255), Color.argb(60, 210, 225, 255),
+                                Color.TRANSPARENT});
+        foldOverlay.setBackground(frost);
+        foldOverlay.setAlpha(0f);
+        foldOverlay.setClickable(false);
+        root.addView(foldOverlay, new FrameLayout.LayoutParams(-1, -1));
+
+        clockView = new TextView(this);
+        clockView.setTextColor(Color.WHITE);
+        clockView.setTextSize(34);
+        clockView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        homeLayer.addView(clockView);
+
+        TextView dateView = new TextView(this);
+        dateView.setTextColor(Color.argb(230, 255, 255, 255));
+        dateView.setTextSize(15);
+        dateView.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("id", "ID")).format(new Date()));
+        homeLayer.addView(dateView);
+
+        LinearLayout widget = new LinearLayout(this);
+        widgetPanel = widget;
+        widget.setOrientation(LinearLayout.VERTICAL);
+        widget.setBackground(glass(28));
+        widget.setPadding(dp(20), dp(16), dp(20), dp(16));
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
+        wp.topMargin = dp(18); wp.bottomMargin = dp(18);
+        TextView w1 = new TextView(this);
+        w1.setText("Sonny Launcher");
+        w1.setTextColor(Color.WHITE); w1.setTextSize(20);
+        w1.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        TextView w2 = new TextView(this);
+        w2.setText(innerScreen() ? "Layar dalam · grid 7 · tahan lama untuk pengaturan"
+                                 : "Layar luar · grid 4 · tahan lama untuk pengaturan");
+        w2.setTextColor(Color.argb(235, 255, 255, 255)); w2.setTextSize(14);
+        widget.addView(w1); widget.addView(w2);
+        homeLayer.addView(widget, wp);
+
+        pager = new android.widget.HorizontalScrollView(this);
+        pager.setHorizontalScrollBarEnabled(false);
+        pagesRow = new LinearLayout(this);
+        pagesRow.setOrientation(LinearLayout.HORIZONTAL);
+        pager.addView(pagesRow, new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
+        LinearLayout.LayoutParams pagerLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        pagerLp.leftMargin = -dp(20); pagerLp.rightMargin = -dp(20);
+        homeLayer.addView(pager, pagerLp);
+        // Snap ke halaman terdekat setelah geser.
+        pager.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                int pageW = Math.max(1, pager.getWidth());
+                int page = Math.round((float) pager.getScrollX() / pageW);
+                handler.postDelayed(() -> pager.smoothScrollTo(page * pageW, 0), 60);
+            }
+            return false;
+        });
+
+        dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.HORIZONTAL);
+        dock.setGravity(Gravity.CENTER);
+        dock.setBackground(glass(30));
+        dock.setPadding(dp(10), dp(10), dp(10), dp(10));
+        LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
+        dp2.topMargin = dp(12);
+        homeLayer.addView(dock, dp2);
+
+        buildDrawer();
+        fillHome();
+        homeLayer.setOnLongClickListener(v -> { showSettings(); return true; });
+        homeLayer.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) downY = e.getY();
+            if (e.getAction() == MotionEvent.ACTION_UP && downY - e.getY() > dp(90)) toggleDrawer(true);
+            return false;
+        });
+        setContentView(root);
+        root.post(this::syncGlassRects);
+        final int builtWidth = getResources().getDisplayMetrics().widthPixels;
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+            int w = r - l;
+            if (w > 0 && Math.abs(w - builtWidth) > dp(120)) {
+                // Lebar berubah besar (lipat/buka): susun ulang grid & dock.
+                buildUi();
+                maybePlayVideo(false);
+            }
+        });
+    }
+
+    private Bitmap iconBitmap(AppInfo a) {
+        String key = a.component.flattenToString();
+        Bitmap b = iconCache.get(key);
+        if (b != null) return b;
+        int size = dp(56);
+        b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        a.icon.setBounds(0, 0, size, size);
+        a.icon.draw(c);
+        iconCache.put(key, b);
+        return b;
+    }
+
+    private View appCell(AppInfo a, boolean withLabel) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        cell.setPadding(dp(4), dp(8), dp(4), dp(8));
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(iconBitmap(a));
+        cell.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        if (withLabel && showLabels()) {
+            TextView tv = new TextView(this);
+            tv.setText(a.label);
+            tv.setTextColor(Color.WHITE);
+            tv.setTextSize(11);
+            tv.setGravity(Gravity.CENTER);
+            tv.setMaxLines(1);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            cell.addView(tv, new LinearLayout.LayoutParams(-1, -2));
+        }
+        cell.setOnClickListener(v -> launch(a));
+        cell.setOnLongClickListener(v -> { showAppMenu(a); return true; });
+        return cell;
+    }
+
+    private void fillHome() {
+        pagesRow.removeAllViews();
+        int rows = innerScreen() ? 4 : 5;
+        int perPage = columns() * rows;
+        int pageW = getResources().getDisplayMetrics().widthPixels;
+        for (int start = 0; start < apps.size(); start += perPage) {
+            GridLayout grid = new GridLayout(this);
+            grid.setColumnCount(columns());
+            grid.setPadding(dp(20), 0, dp(20), 0);
+            int end = Math.min(apps.size(), start + perPage);
+            for (int i = start; i < end; i++) {
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                lp.width = (pageW - dp(40)) / columns(); lp.height = 0;
+                lp.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+                grid.addView(appCell(apps.get(i), true), lp);
+            }
+            pagesRow.addView(grid, new LinearLayout.LayoutParams(pageW, -1));
+        }
+        dock.removeAllViews();
+        int dockCount = Math.min(apps.size(), innerScreen() ? 6 : 4);
+        for (int i = 0; i < dockCount; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            dock.addView(appCell(apps.get(i), false), lp);
+        }
+    }
+
+    private void buildDrawer() {
+        drawerLayer = new LinearLayout(this);
+        drawerLayer.setOrientation(LinearLayout.VERTICAL);
+        drawerLayer.setBackgroundColor(Color.argb(235, 12, 18, 32));
+        drawerLayer.setPadding(dp(20), dp(48), dp(20), dp(16));
+        drawerLayer.setVisibility(View.GONE);
+
+        EditText search = new EditText(this);
+        search.setHint("Cari aplikasi");
+        search.setTextColor(Color.WHITE);
+        search.setHintTextColor(Color.argb(160, 255, 255, 255));
+        search.setBackground(glass(24));
+        search.setPadding(dp(18), dp(12), dp(18), dp(12));
+        drawerLayer.addView(search);
+
+        ScrollView scroll = new ScrollView(this);
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(columns());
+        scroll.addView(grid, new ScrollView.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        sp.topMargin = dp(16);
+        drawerLayer.addView(scroll, sp);
+
+        Runnable fill = () -> {
+            grid.removeAllViews();
+            grid.setColumnCount(columns());
+            String q = search.getText().toString().toLowerCase(Locale.ROOT);
+            for (AppInfo a : apps) {
+                if (!q.isEmpty() && !a.label.toLowerCase(Locale.ROOT).contains(q)) continue;
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                lp.width = 0; lp.height = -2;
+                lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+                grid.addView(appCell(a, true), lp);
+            }
+        };
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) { fill.run(); }
+            public void afterTextChanged(Editable s) {}
+        });
+        drawerLayer.setTag(fill);
+        root.addView(drawerLayer, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void syncGlassRects() {
+        if (videoView == null || widgetPanel == null || dock == null) return;
+        int W = root.getWidth(), H = root.getHeight();
+        if (W == 0 || H == 0) return;
+        int[] rootLoc = new int[2]; root.getLocationOnScreen(rootLoc);
+        float[] wr = rectOf(widgetPanel, rootLoc, W, H);
+        float[] dr = rectOf(dock, rootLoc, W, H);
+        videoView.setGlassRects(wr, dr);
+    }
+
+    private float[] rectOf(View v, int[] rootLoc, int W, int H) {
+        int[] loc = new int[2]; v.getLocationOnScreen(loc);
+        float x = (float) (loc[0] - rootLoc[0]) / W;
+        float top = (float) (loc[1] - rootLoc[1]) / H;
+        float w = (float) v.getWidth() / W;
+        float h = (float) v.getHeight() / H;
+        return new float[]{x, 1f - top - h, w, h};
+    }
+
+    private void toggleDrawer(boolean open) {
+        drawerOpen = open;
+        drawerLayer.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (open) ((Runnable) drawerLayer.getTag()).run();
+    }
+
+    private void launch(AppInfo a) {
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setComponent(a.component)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Tidak bisa membuka " + a.label, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showAppMenu(AppInfo a) {
+        new AlertDialog.Builder(this)
+                .setTitle(a.label)
+                .setItems(new String[]{"Info aplikasi", "Pengaturan launcher"}, (d, w) -> {
+                    if (w == 0) {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + a.component.getPackageName())));
+                    } else showSettings();
+                }).show();
+    }
+
+    private void showSettings() {
+        String[] items = {
+                showLabels() ? "Sembunyikan nama aplikasi" : "Tampilkan nama aplikasi",
+                "Transparansi kaca: " + glassAlpha(),
+                "Pilih wallpaper video",
+                "Mode wallpaper video: " + modeLabel(),
+                "Hapus wallpaper video",
+                "Jadikan launcher default"
+        };
+        new AlertDialog.Builder(this).setTitle("Pengaturan Sonny Launcher")
+                .setItems(items, (d, w) -> {
+                    switch (w) {
+                        case 0:
+                            prefs.edit().putBoolean("labels", !showLabels()).apply();
+                            buildUi(); maybePlayVideo(false);
+                            break;
+                        case 1: showGlassDialog(); break;
+                        case 2: pickVideo(); break;
+                        case 3: showModeDialog(); break;
+                        case 4:
+                            prefs.edit().remove("videoUri").apply();
+                            stopVideo();
+                            Toast.makeText(this, "Wallpaper video dihapus", Toast.LENGTH_SHORT).show();
+                            break;
+                        case 5:
+                            try {
+                                startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));
+                            } catch (Exception e) {
+                                Toast.makeText(this, "Buka Pengaturan > Aplikasi > Aplikasi default > Peluncur", Toast.LENGTH_LONG).show();
+                            }
+                            break;
+                    }
+                }).show();
+    }
+
+    private String modeLabel() {
+        switch (prefs.getString("videoMode", "loop")) {
+            case "once_open": return "Sekali putar saat buka layar";
+            case "once_home": return "Sekali putar saat masuk home";
+            default: return "Looping";
+        }
+    }
+
+    private void showModeDialog() {
+        String[] modes = {"Looping", "Sekali putar saat buka layar", "Sekali putar saat masuk home"};
+        String[] values = {"loop", "once_open", "once_home"};
+        new AlertDialog.Builder(this).setTitle("Mode wallpaper video")
+                .setItems(modes, (d, w) -> {
+                    prefs.edit().putString("videoMode", values[w]).apply();
+                    playedThisHome = false;
+                    maybePlayVideo(true);
+                }).show();
+    }
+
+    private void showGlassDialog() {
+        SeekBar seek = new SeekBar(this);
+        seek.setMax(180);
+        seek.setProgress(glassAlpha());
+        new AlertDialog.Builder(this).setTitle("Transparansi kaca")
+                .setView(seek)
+                .setPositiveButton("Simpan", (d, w) -> {
+                    prefs.edit().putInt("glass", seek.getProgress()).apply();
+                    buildUi(); maybePlayVideo(false);
+                })
+                .setNegativeButton("Batal", null).show();
+    }
+
+    private void pickVideo() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.setType("video/*");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(i, 42);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 42 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) {}
+            prefs.edit().putString("videoUri", uri.toString()).apply();
+            playedThisHome = false;
+            maybePlayVideo(true);
+            Toast.makeText(this, "Wallpaper video dipasang (" + modeLabel() + ")", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void maybePlayVideo(boolean fromResume) {
+        String uriStr = prefs.getString("videoUri", null);
+        if (uriStr == null) { videoView.setVisibility(View.GONE); return; }
+        String mode = prefs.getString("videoMode", "loop");
+        if (!mode.equals("loop") && playedThisHome && fromResume && mode.equals("once_home")) return;
+        videoView.setVisibility(View.VISIBLE);
+        videoView.onResume();
+        videoView.startVsync();
+        // Minta refresh rate tinggi selama home terlihat agar LTPO tidak turun.
+        try {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.preferredRefreshRate = 120f;
+            getWindow().setAttributes(lp);
+        } catch (Exception ignored) {}
+        videoView.setReadyListener(st -> startPlayer(Uri.parse(uriStr), mode, st));
+        videoView.requestRender();
+    }
+
+    private void startPlayer(Uri uri, String mode, SurfaceTexture st) {
+        try {
+            stopPlayerOnly();
+            player = new MediaPlayer();
+            player.setDataSource(this, uri);
+            player.setSurface(new Surface(st));
+            player.setLooping(mode.equals("loop"));
+            player.setVolume(0f, 0f);
+            player.setOnPreparedListener(mp -> { mp.start(); playedThisHome = true; });
+            player.setOnCompletionListener(mp -> {
+                if (!mode.equals("loop")) {
+                    // Berhenti di frame terakhir sebagai gambar diam.
+                    try { mp.pause(); } catch (Exception ignored) {}
+                }
+            });
+            player.prepareAsync();
+        } catch (Exception e) {
+            Toast.makeText(this, "Wallpaper video tidak bisa diputar", Toast.LENGTH_SHORT).show();
+            videoView.setVisibility(View.GONE);
+        }
+    }
+
+    private void pauseVideo() {
+        if (videoView != null) { videoView.stopVsync(); videoView.onPause(); }
+        try { if (player != null && player.isPlaying()) player.pause(); } catch (Exception ignored) {}
+    }
+
+    private void stopPlayerOnly() {
+        try { if (player != null) { player.release(); player = null; } } catch (Exception ignored) {}
+    }
+
+    private void stopVideo() {
+        stopPlayerOnly();
+        if (videoView != null) videoView.setVisibility(View.GONE);
+    }
+
+    private void startClock() {
+        Runnable tick = new Runnable() {
+            public void run() {
+                clockView.setText(new SimpleDateFormat("HH.mm", Locale.ROOT).format(new Date()));
+                handler.postDelayed(this, 20000);
+            }
+        };
+        tick.run();
+    }
+}

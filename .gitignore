@@ -1,0 +1,6 @@
+tools/
+*.apk
+*.keystore
+build/
+*.idsig
+SonnyLauncher-source.zip
