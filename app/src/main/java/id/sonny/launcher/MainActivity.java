@@ -658,14 +658,17 @@ foldPulse();
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
-        iv.setElevation(dp(4));
+        iv.setElevation(dp(2));
         iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
             public void getOutline(View v, android.graphics.Outline o) {
                 o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14));
             }
         });
         iv.setClipToOutline(true);
-        cell.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        int iconSize = Math.min(dp(56),
+                (getResources().getDisplayMetrics().widthPixels - dp(60))
+                        / (innerScreen() ? 10 : 5) - dp(14));
+        cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
         if (withLabel && showLabels()) {
             TextView tv = new TextView(this);
             tv.setText(a.label);
@@ -723,14 +726,17 @@ foldPulse();
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
-        iv.setElevation(dp(4));
+        iv.setElevation(dp(2));
         iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
             public void getOutline(View v, android.graphics.Outline o) {
                 o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(14));
             }
         });
         iv.setClipToOutline(true);
-        cell.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        int iconSize = Math.min(dp(56),
+                (getResources().getDisplayMetrics().widthPixels - dp(60))
+                        / (innerScreen() ? 10 : 5) - dp(14));
+        cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
         wrap.addView(cell);
         TextView minus = new TextView(this);
         minus.setText("\u2212");
