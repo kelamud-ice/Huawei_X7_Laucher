@@ -665,9 +665,7 @@ foldPulse();
             }
         });
         iv.setClipToOutline(true);
-        int iconSize = Math.min(dp(52),
-                (getResources().getDisplayMetrics().widthPixels - dp(90))
-                        / (innerScreen() ? 10 : 5) - dp(22));
+        int iconSize = dp(56);
         cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
         if (withLabel && showLabels()) {
             TextView tv = new TextView(this);
@@ -733,9 +731,7 @@ foldPulse();
             }
         });
         iv.setClipToOutline(true);
-        int iconSize = Math.min(dp(52),
-                (getResources().getDisplayMetrics().widthPixels - dp(90))
-                        / (innerScreen() ? 10 : 5) - dp(22));
+        int iconSize = dp(56);
         cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
         wrap.addView(cell);
         TextView minus = new TextView(this);
@@ -785,7 +781,7 @@ foldPulse();
             pagesRow.addView(grid, new LinearLayout.LayoutParams(-1, -2));
             dockRow.removeAllViews();
             int vis = innerScreen() ? 10 : 5;
-            int cw = (getResources().getDisplayMetrics().widthPixels - dp(90)) / vis;
+            int cw = dp(74);
             for (AppInfo a : dockApps()) {
                 dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
             }
@@ -809,7 +805,7 @@ foldPulse();
         }
         dockRow.removeAllViews();
         int vis = innerScreen() ? 10 : 5;
-        int cw = (getResources().getDisplayMetrics().widthPixels - dp(90)) / vis;
+        int cw = dp(74);
         for (AppInfo a : dockApps()) {
             dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
         }
