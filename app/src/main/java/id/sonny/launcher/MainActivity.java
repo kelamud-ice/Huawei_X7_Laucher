@@ -182,21 +182,25 @@ foldPulse();
     private void fetchWeather() {
         new Thread(() -> {
             try {
-                double lat = -2.21, lon = 113.92; // Palangka Raya default
+                double lat = Double.parseDouble(prefs.getString("lat", "-2.21"));
+                double lon = Double.parseDouble(prefs.getString("lon", "113.92"));
                 android.location.LocationManager lm = (android.location.LocationManager)
                         getSystemService(LOCATION_SERVICE);
                 if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
                         == android.content.pm.PackageManager.PERMISSION_GRANTED && lm != null) {
                     android.location.Location loc = lm.getLastKnownLocation(
                             android.location.LocationManager.NETWORK_PROVIDER);
-                    if (loc != null) { lat = loc.getLatitude(); lon = loc.getLongitude(); }
+                    if (loc != null && !prefs.contains("lat")) {
+                        lat = loc.getLatitude(); lon = loc.getLongitude();
+                        prefs.edit().putString("lat", "" + lat).putString("lon", "" + lon).apply();
+                    }
                 } else {
                     requestPermissions(new String[]{
                             android.Manifest.permission.ACCESS_COARSE_LOCATION,
                             "android.permission.POST_NOTIFICATIONS"}, 7);
                 }
                 String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
-                        + "&longitude=" + lon + "&current=temperature_2m,weather_code";
+                        + "&longitude=" + lon + "&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code&forecast_days=2";
                 java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
                         new java.net.URL(url).openConnection();
                 conn.setConnectTimeout(8000); conn.setReadTimeout(8000);
@@ -211,7 +215,26 @@ foldPulse();
                 String desc = code == 0 ? "CERAH" : code <= 3 ? "BERAWAN"
                         : code <= 48 ? "BERKABUT" : code <= 67 ? "HUJAN"
                         : code <= 77 ? "SALJU" : code <= 82 ? "HUJAN DERAS" : "BADAI PETIR";
-                String text = "CUACA · " + desc + " · " + Math.round(temp) + "\u00B0C";
+                String text = "\u25CF CUACA · " + desc + " · " + Math.round(temp) + "\u00B0C";
+                try {
+                    org.json.JSONObject hourly = new org.json.JSONObject(sb.toString()).getJSONObject("hourly");
+                    org.json.JSONArray times = hourly.getJSONArray("time");
+                    org.json.JSONArray temps = hourly.getJSONArray("temperature_2m");
+                    org.json.JSONArray codes = hourly.getJSONArray("weather_code");
+                    String nowHour = new SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.ROOT).format(new Date());
+                    for (int i = 0; i < times.length(); i++) {
+                        if (times.getString(i).startsWith(nowHour)) {
+                            for (int k = 1; k <= 2 && i + k < times.length(); k++) {
+                                int c2 = codes.getInt(i + k);
+                                String d2 = c2 == 0 ? "CERAH" : c2 <= 3 ? "BERAWAN" : c2 <= 48 ? "BERKABUT"
+                                        : c2 <= 67 ? "HUJAN" : c2 <= 82 ? "HUJAN DERAS" : "BADAI";
+                                text += "\n+" + k + " JAM · " + d2 + " · "
+                                        + Math.round(temps.getDouble(i + k)) + "\u00B0C";
+                            }
+                            break;
+                        }
+                    }
+                } catch (Exception ignored2) {}
                 String prev = prefs.getString("weatherDesc", "");
                 prefs.edit().putString("weatherText", text)
                         .putString("weatherDesc", desc).apply();
@@ -394,18 +417,21 @@ foldPulse();
         LinearLayout widget = new LinearLayout(this);
         widgetPanel = widget;
         widget.setOrientation(LinearLayout.VERTICAL);
-        widget.setBackground(glass(28));
+        GradientDrawable nothingBlock = new GradientDrawable();
+        nothingBlock.setCornerRadius(dp(28));
+        nothingBlock.setColor(Color.argb(215, 10, 10, 12));
+        nothingBlock.setStroke(dp(1), Color.argb(90, 255, 255, 255));
+        widget.setBackground(nothingBlock);
         widget.setPadding(dp(20), dp(16), dp(20), dp(16));
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
         wp.topMargin = dp(18); wp.bottomMargin = dp(18);
         TextView w1 = new TextView(this);
-        w1.setText("SONNY LAUNCHER");
+        w1.setText(""); w1.setVisibility(View.GONE);
         w1.setTextColor(Color.WHITE); w1.setTextSize(18);
         w1.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
         w1.setLetterSpacing(0.22f);
         TextView w2 = new TextView(this);
-        w2.setText(innerScreen() ? "Layar dalam · grid 7 · tahan lama untuk pengaturan"
-                                 : "Layar luar · grid 4 · tahan lama untuk pengaturan");
+        w2.setText(""); w2.setVisibility(View.GONE);
         w2.setTextColor(Color.argb(235, 255, 255, 255)); w2.setTextSize(12);
         w2.setTypeface(android.graphics.Typeface.MONOSPACE);
         w2.setLetterSpacing(0.12f);
