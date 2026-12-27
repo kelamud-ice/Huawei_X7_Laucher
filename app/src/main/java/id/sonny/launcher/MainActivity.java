@@ -698,7 +698,14 @@ foldPulse();
 
     private View dockCell(AppInfo a) {
         FrameLayout wrap = new FrameLayout(this);
-        wrap.addView(appCell(a, false));
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(iconBitmap(a));
+        cell.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        wrap.addView(cell);
         TextView minus = new TextView(this);
         minus.setText("\u2212");
         minus.setTextColor(Color.WHITE); minus.setTextSize(14);
@@ -708,27 +715,27 @@ foldPulse();
         red.setColor(Color.rgb(255, 59, 48));
         minus.setBackground(red);
         minus.setVisibility(View.GONE);
-        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(dp(22), dp(22));
+        minus.setElevation(dp(8));
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(dp(24), dp(24));
         mlp.gravity = Gravity.TOP | Gravity.RIGHT;
         wrap.addView(minus, mlp);
         minus.setOnClickListener(v -> {
             java.util.List<AppInfo> list = dockApps();
             list.remove(a); saveDock(list); fillHome();
+            Toast.makeText(this, a.label + " keluar dari dock", Toast.LENGTH_SHORT).show();
         });
-        // Tahan 4 detik ala iPhone: tombol merah muncul.
+        cell.setOnClickListener(v -> {
+            if (minus.getVisibility() == View.VISIBLE) minus.setVisibility(View.GONE);
+            else launch(a);
+        });
         final Runnable showMinus = () -> minus.setVisibility(View.VISIBLE);
-        wrap.setOnTouchListener((v, e) -> {
-            if (e.getAction() == MotionEvent.ACTION_DOWN) {
-                handler.postDelayed(showMinus, 4000);
-            }
+        cell.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) handler.postDelayed(showMinus, 4000);
             if (e.getAction() == MotionEvent.ACTION_UP
-                    || e.getAction() == MotionEvent.ACTION_CANCEL) {
-                handler.removeCallbacks(showMinus);
-            }
+                    || e.getAction() == MotionEvent.ACTION_CANCEL) handler.removeCallbacks(showMinus);
             return false;
         });
-        // Alternatif: tahan lama biasa juga memunculkan tombol merah.
-        wrap.setOnLongClickListener(v -> { minus.setVisibility(View.VISIBLE); return true; });
+        cell.setOnLongClickListener(v -> { minus.setVisibility(View.VISIBLE); return true; });
         return wrap;
     }
 
