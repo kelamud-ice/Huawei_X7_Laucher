@@ -149,6 +149,8 @@ foldPulse();
         return v;
     }
 
+    private final Runnable clearEdges = () -> edgeBlur(0f, 0f, 0f, 0f);
+
     private void edgeBlur(float left, float right, float top, float bottom) {
         if (edgeLeft == null) return;
         edgeLeft.setAlpha(left); edgeRight.setAlpha(right);
@@ -254,6 +256,14 @@ foldPulse();
             ScrollView vscroll = new ScrollView(this);
             vscroll.setVerticalScrollBarEnabled(false);
             vscroll.addView(homeLayer, new ScrollView.LayoutParams(-1, -2));
+            final int[] lastY = new int[1];
+            vscroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+                int dy = y - oy;
+                float a = Math.min(0.85f, Math.abs(dy) / 40f);
+                edgeBlur(0f, 0f, dy < 0 ? a : 0f, dy > 0 ? a : 0f);
+                handler.removeCallbacks(clearEdges);
+                handler.postDelayed(clearEdges, 220);
+            });
             root.addView(vscroll, new FrameLayout.LayoutParams(-1, -1));
         } else {
             root.addView(homeLayer, new FrameLayout.LayoutParams(-1, -1));
