@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
     private boolean innerScreen() { return getResources().getDisplayMetrics().widthPixels > dp(600); }
     private int columns() { return innerScreen() ? 7 : 4; }
     private int glassAlpha() { return prefs.getInt("glass", 70); }
-    private boolean showLabels() { return prefs.getBoolean("labels", true); }
+    private boolean showLabels() { return prefs.getBoolean("labels", false); }
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -240,7 +240,6 @@ foldPulse();
                 String prev = prefs.getString("weatherDesc", "");
                 prefs.edit().putInt("weatherCode", code).putString("weatherText", text)
                         .putString("weatherDesc", desc).apply();
-                text += "\n\u25CF MINUM AIR · JANGAN LUPA 1 GELAS";
                 try {
                     android.media.session.MediaSessionManager msm =
                             (android.media.session.MediaSessionManager)
@@ -574,7 +573,7 @@ foldPulse();
         dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
-        dock.setBackground(glass(30));
+        dock.setBackground(glass(28));
         dock.setElevation(dp(6));
         dock.setPadding(dp(10), dp(10), dp(10), dp(10));
         LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
@@ -628,7 +627,7 @@ foldPulse();
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
-        cell.setPadding(dp(4), dp(8), dp(4), dp(8));
+        cell.setPadding(dp(6), dp(10), dp(6), dp(10));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
         cell.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
