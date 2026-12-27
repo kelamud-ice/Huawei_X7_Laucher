@@ -328,12 +328,13 @@ foldPulse();
         pager.setHorizontalScrollBarEnabled(false);
         pagesRow = new LinearLayout(this);
         pagesRow.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        pager.addView(pagesRow, new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
+        if (!vertical) pager.addView(pagesRow,
+                new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
         LinearLayout.LayoutParams pagerLp = vertical
                 ? new LinearLayout.LayoutParams(-1, -2)
                 : new LinearLayout.LayoutParams(-1, 0, 1f);
         if (!vertical) { pagerLp.leftMargin = -dp(20); pagerLp.rightMargin = -dp(20); }
-        homeLayer.addView(pager, pagerLp);
+        homeLayer.addView(vertical ? (View) pagesRow : (View) pager, pagerLp);
         // Snap ke halaman terdekat setelah geser.
         final float[] downX = new float[1];
         final int[] startPage = new int[1];
