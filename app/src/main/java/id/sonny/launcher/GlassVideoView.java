@@ -33,6 +33,8 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
     private volatile boolean frameAvailable = false;
     private volatile boolean running = false;
     private float blurScale = 0.25f;
+    private volatile int videoW = 0, videoH = 0;
+    public void setVideoSize(int w, int h) { videoW = w; videoH = h; requestRender(); }
     private final float[] rectWidget = {0.04f, 0.70f, 0.44f, 0.16f};
     private final float[] rectRight = {0.52f, 0.70f, 0.44f, 0.16f};
     private final float[] rectDock = {0.04f, 0.02f, 0.92f, 0.11f};
@@ -214,6 +216,19 @@ public class GlassVideoView extends GLSurfaceView implements GLSurfaceView.Rende
         if (frameAvailable) {
             surfaceTexture.updateTexImage();
             surfaceTexture.getTransformMatrix(mvp);
+            if (videoW > 0 && videoH > 0 && width > 0 && height > 0) {
+                float va = (float) videoW / videoH, sa = (float) width / height;
+                float sx = 1f, sy = 1f;
+                if (va > sa) sx = sa / va; else sy = va / sa;
+                float[] crop = new float[16];
+                android.opengl.Matrix.setIdentityM(crop, 0);
+                android.opengl.Matrix.translateM(crop, 0, 0.5f, 0.5f, 0);
+                android.opengl.Matrix.scaleM(crop, 0, sx, sy, 1f);
+                android.opengl.Matrix.translateM(crop, 0, -0.5f, -0.5f, 0);
+                float[] out = new float[16];
+                android.opengl.Matrix.multiplyMM(out, 0, mvp, 0, crop, 0);
+                System.arraycopy(out, 0, mvp, 0, 16);
+            }
             frameAvailable = false;
         }
         // 1) Video ke FBO kecil (downscale).
