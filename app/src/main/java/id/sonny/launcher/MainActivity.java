@@ -589,7 +589,7 @@ foldPulse();
         dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
-        dock.setBackground(glass(28));
+        dock.setBackground(liquidGlass(28));
         dock.setElevation(dp(6));
         dock.setOnDragListener((v, e) -> {
             if (e.getAction() == android.view.DragEvent.ACTION_DROP
