@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private View foldOverlay;
     private View edgeLeft, edgeRight, edgeTop, edgeBottom;
     private LinearLayout dock;
+    private LinearLayout dockRow;
     private TextView clockView;
     private TextView weatherView;
     private WeatherIconView weatherIconRef, forecastIcon1, forecastIcon2;
@@ -591,7 +592,18 @@ foldPulse();
             }
             return true;
         });
-        dock.setPadding(dp(10), dp(10), dp(10), dp(10));
+        dock.setPadding(dp(10), dp(14), dp(10), dp(14));
+        dock.setClipChildren(false); dock.setClipToPadding(false);
+        android.widget.HorizontalScrollView dockScroll =
+                new android.widget.HorizontalScrollView(this);
+        dockScroll.setHorizontalScrollBarEnabled(false);
+        dockScroll.setClipChildren(false); dockScroll.setClipToPadding(false);
+        dockRow = new LinearLayout(this);
+        dockRow.setOrientation(LinearLayout.HORIZONTAL);
+        dockRow.setClipChildren(false); dockRow.setClipToPadding(false);
+        dockScroll.addView(dockRow,
+                new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
+        dock.addView(dockScroll, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
         dp2.topMargin = dp(12);
         if (prefs.getBoolean("slideVertical", false)) {
@@ -765,9 +777,11 @@ foldPulse();
                 grid.addView(appCell(a, true), lp);
             }
             pagesRow.addView(grid, new LinearLayout.LayoutParams(-1, -2));
-            dock.removeAllViews();
+            dockRow.removeAllViews();
+            int vis = innerScreen() ? 10 : 5;
+            int cw = (getResources().getDisplayMetrics().widthPixels - dp(60)) / vis;
             for (AppInfo a : dockApps()) {
-                dock.addView(dockCell(a), new LinearLayout.LayoutParams(0, -2, 1f));
+                dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
             }
             return;
         }
@@ -787,9 +801,11 @@ foldPulse();
             }
             pagesRow.addView(grid, new LinearLayout.LayoutParams(pageW, -1));
         }
-        dock.removeAllViews();
+        dockRow.removeAllViews();
+        int vis = innerScreen() ? 10 : 5;
+        int cw = (getResources().getDisplayMetrics().widthPixels - dp(60)) / vis;
         for (AppInfo a : dockApps()) {
-            dock.addView(dockCell(a), new LinearLayout.LayoutParams(0, -2, 1f));
+            dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
         }
         // Drop ikon dari slider ke dock.
         dock.setOnDragListener((v, e) -> {
