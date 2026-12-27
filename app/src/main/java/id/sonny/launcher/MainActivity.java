@@ -193,7 +193,7 @@ foldPulse();
                 } else {
                     requestPermissions(new String[]{
                             android.Manifest.permission.ACCESS_COARSE_LOCATION,
-                            android.Manifest.permission.POST_NOTIFICATIONS}, 7);
+                            "android.permission.POST_NOTIFICATIONS"}, 7);
                 }
                 String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
                         + "&longitude=" + lon + "&current=temperature_2m,weather_code";
