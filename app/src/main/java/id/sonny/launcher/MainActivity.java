@@ -458,7 +458,7 @@ foldPulse();
         LinearLayout leftBlock = new LinearLayout(this);
         leftBlock.setOrientation(LinearLayout.VERTICAL);
         leftBlock.setBackground(liquidGlass(28));
-        leftBlock.setElevation(dp(6));
+        leftBlock.setElevation(dp(3));
         leftBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
         WeatherIconView weatherIcon = new WeatherIconView(this);
         weatherIcon.setCode(prefs.getInt("weatherCode", 3));
@@ -514,7 +514,7 @@ foldPulse();
         rightBlock.setOrientation(LinearLayout.VERTICAL);
         rightBlock.setGravity(Gravity.CENTER);
         rightBlock.setBackground(liquidGlass(28));
-        rightBlock.setElevation(dp(6));
+        rightBlock.setElevation(dp(3));
         rightBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
         TextView bigClock = new TextView(this);
         bigClock.setText(new SimpleDateFormat("HH\nmm", Locale.ROOT).format(new Date()));
@@ -589,7 +589,7 @@ foldPulse();
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
         dock.setBackground(liquidGlass(28));
-        dock.setElevation(dp(6));
+        dock.setElevation(dp(3));
         dock.setOnDragListener((v, e) -> {
             if (e.getAction() == android.view.DragEvent.ACTION_DROP
                     && e.getClipData() != null && e.getClipData().getItemCount() > 0) {
@@ -614,6 +614,7 @@ foldPulse();
         dockScroll.setClipChildren(false); dockScroll.setClipToPadding(false);
         dockRow = new LinearLayout(this);
         dockRow.setOrientation(LinearLayout.HORIZONTAL);
+        dockRow.setGravity(Gravity.CENTER);
         dockRow.setClipChildren(false); dockRow.setClipToPadding(false);
         dockScroll.addView(dockRow,
                 new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
