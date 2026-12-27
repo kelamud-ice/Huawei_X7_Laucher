@@ -299,9 +299,17 @@ foldPulse();
                 // Swipe ringan saja (24dp) sudah pindah halaman.
                 if (dx < -dp(24)) page++;
                 else if (dx > dp(24)) page--;
-                page = Math.max(0, page);
-                final int target = page;
-                handler.postDelayed(() -> pager.smoothScrollTo(target * pageW, 0), 40);
+                int maxPage = Math.max(0, pagesRow.getChildCount() - 1);
+                page = Math.max(0, Math.min(maxPage, page));
+                final int targetX = page * pageW;
+                // Hentikan pantulan/fling bawaan, animasikan sendiri ke halaman tujuan.
+                pager.scrollTo(pager.getScrollX(), 0);
+                android.animation.ValueAnimator anim = android.animation.ValueAnimator
+                        .ofInt(pager.getScrollX(), targetX);
+                anim.setDuration(260);
+                anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+                anim.addUpdateListener(a -> pager.scrollTo((Integer) a.getAnimatedValue(), 0));
+                anim.start();
             }
             return false;
         });
