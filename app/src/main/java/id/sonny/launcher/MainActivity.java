@@ -263,6 +263,7 @@ foldPulse();
                 edgeBlur(0f, 0f, dy < 0 ? a : 0f, dy > 0 ? a : 0f);
                 handler.removeCallbacks(clearEdges);
                 handler.postDelayed(clearEdges, 220);
+                syncGlassRects();
             });
             root.addView(vscroll, new FrameLayout.LayoutParams(-1, -1));
         } else {
@@ -331,7 +332,7 @@ foldPulse();
         LinearLayout.LayoutParams pagerLp = vertical
                 ? new LinearLayout.LayoutParams(-1, -2)
                 : new LinearLayout.LayoutParams(-1, 0, 1f);
-        pagerLp.leftMargin = -dp(20); pagerLp.rightMargin = -dp(20);
+        if (!vertical) { pagerLp.leftMargin = -dp(20); pagerLp.rightMargin = -dp(20); }
         homeLayer.addView(pager, pagerLp);
         // Snap ke halaman terdekat setelah geser.
         final float[] downX = new float[1];
