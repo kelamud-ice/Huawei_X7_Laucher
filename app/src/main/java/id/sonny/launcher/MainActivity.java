@@ -234,7 +234,15 @@ foldPulse();
         homeLayer = new LinearLayout(this);
         homeLayer.setOrientation(LinearLayout.VERTICAL);
         homeLayer.setPadding(dp(20), dp(48), dp(20), dp(16));
-        root.addView(homeLayer, new FrameLayout.LayoutParams(-1, -1));
+        if (prefs.getBoolean("slideVertical", false)) {
+            // Mode slide atas-bawah: seluruh home (jam, tanggal, judul, ikon, dock) ikut bergeser.
+            ScrollView vscroll = new ScrollView(this);
+            vscroll.setVerticalScrollBarEnabled(false);
+            vscroll.addView(homeLayer, new ScrollView.LayoutParams(-1, -2));
+            root.addView(vscroll, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            root.addView(homeLayer, new FrameLayout.LayoutParams(-1, -1));
+        }
         foldOverlay = new View(this);
         android.graphics.drawable.GradientDrawable frost =
                 new android.graphics.drawable.GradientDrawable(
@@ -278,12 +286,15 @@ foldPulse();
         widget.addView(w1); widget.addView(w2);
         homeLayer.addView(widget, wp);
 
+        boolean vertical = prefs.getBoolean("slideVertical", false);
         pager = new android.widget.HorizontalScrollView(this);
         pager.setHorizontalScrollBarEnabled(false);
         pagesRow = new LinearLayout(this);
-        pagesRow.setOrientation(LinearLayout.HORIZONTAL);
+        pagesRow.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         pager.addView(pagesRow, new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
-        LinearLayout.LayoutParams pagerLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        LinearLayout.LayoutParams pagerLp = vertical
+                ? new LinearLayout.LayoutParams(-1, -2)
+                : new LinearLayout.LayoutParams(-1, 0, 1f);
         pagerLp.leftMargin = -dp(20); pagerLp.rightMargin = -dp(20);
         homeLayer.addView(pager, pagerLp);
         // Snap ke halaman terdekat setelah geser.
@@ -386,6 +397,24 @@ foldPulse();
 
     private void fillHome() {
         pagesRow.removeAllViews();
+        if (prefs.getBoolean("slideVertical", false)) {
+            GridLayout grid = new GridLayout(this);
+            grid.setColumnCount(columns());
+            int pageW = getResources().getDisplayMetrics().widthPixels;
+            for (AppInfo a : apps) {
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                lp.width = (pageW - dp(40)) / columns(); lp.height = -2;
+                grid.addView(appCell(a, true), lp);
+            }
+            pagesRow.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+            dock.removeAllViews();
+            int dc = Math.min(apps.size(), innerScreen() ? 6 : 4);
+            for (int i = 0; i < dc; i++) {
+                dock.addView(appCell(apps.get(i), false),
+                        new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+            return;
+        }
         int rows = innerScreen() ? 4 : 5;
         int perPage = columns() * rows;
         int pageW = pager != null && pager.getWidth() > 0 ? pager.getWidth() : getResources().getDisplayMetrics().widthPixels;
@@ -509,7 +538,9 @@ foldPulse();
                 "Pilih wallpaper video",
                 "Mode wallpaper video: " + modeLabel(),
                 "Hapus wallpaper video",
-                "Jadikan launcher default"
+                "Jadikan launcher default",
+                prefs.getBoolean("slideVertical", false)
+                        ? "Arah slide: atas-bawah" : "Arah slide: samping"
         };
         new AlertDialog.Builder(this).setTitle("Pengaturan Sonny Launcher")
                 .setItems(items, (d, w) -> {
@@ -525,6 +556,11 @@ foldPulse();
                             prefs.edit().remove("videoUri").apply();
                             stopVideo();
                             Toast.makeText(this, "Wallpaper video dihapus", Toast.LENGTH_SHORT).show();
+                            break;
+                        case 6:
+                            prefs.edit().putBoolean("slideVertical",
+                                    !prefs.getBoolean("slideVertical", false)).apply();
+                            buildUi(); maybePlayVideo(false);
                             break;
                         case 5:
                             try {
