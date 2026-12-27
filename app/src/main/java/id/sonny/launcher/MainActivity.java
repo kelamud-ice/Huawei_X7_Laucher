@@ -716,16 +716,19 @@ foldPulse();
             list.remove(a); saveDock(list); fillHome();
         });
         // Tahan 4 detik ala iPhone: tombol merah muncul.
+        final Runnable showMinus = () -> minus.setVisibility(View.VISIBLE);
         wrap.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
-                handler.postDelayed(() -> minus.setVisibility(View.VISIBLE), 4000);
+                handler.postDelayed(showMinus, 4000);
             }
             if (e.getAction() == MotionEvent.ACTION_UP
                     || e.getAction() == MotionEvent.ACTION_CANCEL) {
-                handler.removeCallbacksAndMessages(null);
+                handler.removeCallbacks(showMinus);
             }
             return false;
         });
+        // Alternatif: tahan lama biasa juga memunculkan tombol merah.
+        wrap.setOnLongClickListener(v -> { minus.setVisibility(View.VISIBLE); return true; });
         return wrap;
     }
 
