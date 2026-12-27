@@ -475,6 +475,14 @@ foldPulse();
         widget.addView(rightBlock, new LinearLayout.LayoutParams(0, -2, 1f));
         fetchWeather();
         homeLayer.addView(widget, wp);
+        boolean vertical = prefs.getBoolean("slideVertical", false);
+        pager = new android.widget.HorizontalScrollView(this);
+        pager.setHorizontalScrollBarEnabled(false);
+        pager.setFadingEdgeLength(dp(20));
+        pager.setHorizontalFadingEdgeEnabled(true);
+        pager.setClipToPadding(true);
+        pagesRow = new LinearLayout(this);
+        pagesRow.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         if (!vertical) pager.addView(pagesRow,
                 new android.widget.HorizontalScrollView.LayoutParams(-2, -1));
         LinearLayout.LayoutParams pagerLp = vertical
