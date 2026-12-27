@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
         foldPulse();
         super.onResume();
         playedThisHome = false;
+        BadgeListener.onChange = () -> runOnUiThread(this::fillHome);
         handler.post(widthWatcher);
         maybePlayVideo(true);
     }
@@ -681,7 +682,7 @@ foldPulse();
         });
         iv.setClipToOutline(true);
         int iconSize = dp(56);
-        cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
+        cell.addView(badgeWrap(a, iv), new LinearLayout.LayoutParams(iconSize, iconSize));
         if (withLabel && showLabels()) {
             TextView tv = new TextView(this);
             tv.setText(a.label);
@@ -747,7 +748,7 @@ foldPulse();
         });
         iv.setClipToOutline(true);
         int iconSize = dp(56);
-        cell.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
+        cell.addView(badgeWrap(a, iv), new LinearLayout.LayoutParams(iconSize, iconSize));
         wrap.addView(cell);
         TextView minus = new TextView(this);
         minus.setText("\u2212");
@@ -936,6 +937,7 @@ foldPulse();
 
     private void showSettings() {
         String[] items = {
+                "Aktifkan badge notifikasi",
                 showLabels() ? "Sembunyikan nama aplikasi" : "Tampilkan nama aplikasi",
                 "Transparansi kaca: " + glassAlpha(),
                 "Pilih wallpaper video",
@@ -949,23 +951,31 @@ foldPulse();
                 .setItems(items, (d, w) -> {
                     switch (w) {
                         case 0:
+                            try {
+                                startActivity(new Intent(
+                                    "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+                            } catch (Exception e) {
+                                Toast.makeText(this, "Buka Pengaturan > Notifikasi > Akses notifikasi", Toast.LENGTH_LONG).show();
+                            }
+                            break;
+                        case 1:
                             prefs.edit().putBoolean("labels", !showLabels()).apply();
                             buildUi(); maybePlayVideo(false);
                             break;
-                        case 1: showGlassDialog(); break;
-                        case 2: pickVideo(); break;
-                        case 3: showModeDialog(); break;
-                        case 4:
+                        case 2: showGlassDialog(); break;
+                        case 3: pickVideo(); break;
+                        case 4: showModeDialog(); break;
+                        case 5:
                             prefs.edit().remove("videoUri").apply();
                             stopVideo();
                             Toast.makeText(this, "Wallpaper video dihapus", Toast.LENGTH_SHORT).show();
                             break;
-                        case 6:
+                        case 7:
                             prefs.edit().putBoolean("slideVertical",
                                     !prefs.getBoolean("slideVertical", false)).apply();
                             buildUi(); maybePlayVideo(false);
                             break;
-                        case 5:
+                        case 6:
                             try {
                                 startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS));
                             } catch (Exception e) {
