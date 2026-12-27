@@ -365,19 +365,15 @@ foldPulse();
                         Color.argb(10, 255, 255, 255), Color.TRANSPARENT,
                         Color.argb(28, 255, 255, 255), Color.argb(48, 0, 0, 0)});
         spec.setCornerRadius(dp(radius));
-        GradientDrawable rim = new GradientDrawable();
-        rim.setCornerRadius(dp(radius));
-        rim.setColor(Color.TRANSPARENT);
-        rim.setStroke(dp(1), Color.argb(90, 255, 255, 255));
         return new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{base, spec, rim});
+                new android.graphics.drawable.Drawable[]{base, spec});
     }
 
     private GradientDrawable glass(int radius) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(radius));
         g.setColor(Color.argb(glassAlpha(), 255, 255, 255));
-        g.setStroke(dp(1), Color.argb(120, 255, 255, 255));
+        
         return g;
     }
 
