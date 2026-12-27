@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
     private View edgeLeft, edgeRight, edgeTop, edgeBottom;
     private LinearLayout dock;
     private TextView clockView;
+    private TextView weatherView;
     private GlassVideoView videoView;
     private MediaPlayer player;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -176,6 +177,63 @@ foldPulse();
         if (edgeLeft == null) return;
         edgeLeft.setAlpha(left); edgeRight.setAlpha(right);
         edgeTop.setAlpha(top); edgeBottom.setAlpha(bottom);
+    }
+
+    private void fetchWeather() {
+        new Thread(() -> {
+            try {
+                double lat = -2.21, lon = 113.92; // Palangka Raya default
+                android.location.LocationManager lm = (android.location.LocationManager)
+                        getSystemService(LOCATION_SERVICE);
+                if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED && lm != null) {
+                    android.location.Location loc = lm.getLastKnownLocation(
+                            android.location.LocationManager.NETWORK_PROVIDER);
+                    if (loc != null) { lat = loc.getLatitude(); lon = loc.getLongitude(); }
+                } else {
+                    requestPermissions(new String[]{
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                            android.Manifest.permission.POST_NOTIFICATIONS}, 7);
+                }
+                String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
+                        + "&longitude=" + lon + "&current=temperature_2m,weather_code";
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
+                        new java.net.URL(url).openConnection();
+                conn.setConnectTimeout(8000); conn.setReadTimeout(8000);
+                java.io.BufferedReader br = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder(); String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                org.json.JSONObject cur = new org.json.JSONObject(sb.toString())
+                        .getJSONObject("current");
+                double temp = cur.getDouble("temperature_2m");
+                int code = cur.getInt("weather_code");
+                String desc = code == 0 ? "CERAH" : code <= 3 ? "BERAWAN"
+                        : code <= 48 ? "BERKABUT" : code <= 67 ? "HUJAN"
+                        : code <= 77 ? "SALJU" : code <= 82 ? "HUJAN DERAS" : "BADAI PETIR";
+                String text = "CUACA · " + desc + " · " + Math.round(temp) + "\u00B0C";
+                String prev = prefs.getString("weatherDesc", "");
+                prefs.edit().putString("weatherText", text)
+                        .putString("weatherDesc", desc).apply();
+                runOnUiThread(() -> { if (weatherView != null) weatherView.setText(text); });
+                if (!prev.isEmpty() && !prev.equals(desc)) notifyWeather(desc, temp);
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private void notifyWeather(String desc, double temp) {
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager)
+                    getSystemService(NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(new android.app.NotificationChannel(
+                    "cuaca", "Perubahan cuaca", android.app.NotificationManager.IMPORTANCE_DEFAULT));
+            android.app.Notification n = new android.app.Notification.Builder(this, "cuaca")
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle("Cuaca berubah: " + desc)
+                    .setContentText("Sekarang " + Math.round(temp) + "\u00B0C di lokasimu")
+                    .setAutoCancel(true).build();
+            nm.notify(42, n);
+        } catch (Exception ignored) {}
     }
 
     private void foldPulse() {
@@ -319,13 +377,17 @@ foldPulse();
 
         clockView = new TextView(this);
         clockView.setTextColor(Color.WHITE);
-        clockView.setTextSize(34);
-        clockView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        clockView.setTextSize(44);
+        clockView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        clockView.setLetterSpacing(0.08f);
         homeLayer.addView(clockView);
 
         TextView dateView = new TextView(this);
         dateView.setTextColor(Color.argb(230, 255, 255, 255));
-        dateView.setTextSize(15);
+        dateView.setTextSize(13);
+        dateView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        dateView.setLetterSpacing(0.18f);
+        dateView.setAllCaps(true);
         dateView.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("id", "ID")).format(new Date()));
         homeLayer.addView(dateView);
 
@@ -337,14 +399,26 @@ foldPulse();
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-1, -2);
         wp.topMargin = dp(18); wp.bottomMargin = dp(18);
         TextView w1 = new TextView(this);
-        w1.setText("Sonny Launcher");
-        w1.setTextColor(Color.WHITE); w1.setTextSize(20);
-        w1.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        w1.setText("SONNY LAUNCHER");
+        w1.setTextColor(Color.WHITE); w1.setTextSize(18);
+        w1.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        w1.setLetterSpacing(0.22f);
         TextView w2 = new TextView(this);
         w2.setText(innerScreen() ? "Layar dalam · grid 7 · tahan lama untuk pengaturan"
                                  : "Layar luar · grid 4 · tahan lama untuk pengaturan");
-        w2.setTextColor(Color.argb(235, 255, 255, 255)); w2.setTextSize(14);
+        w2.setTextColor(Color.argb(235, 255, 255, 255)); w2.setTextSize(12);
+        w2.setTypeface(android.graphics.Typeface.MONOSPACE);
+        w2.setLetterSpacing(0.12f);
         widget.addView(w1); widget.addView(w2);
+        weatherView = new TextView(this);
+        weatherView.setText(prefs.getString("weatherText", "CUACA · MEMUAT..."));
+        weatherView.setTextColor(Color.WHITE); weatherView.setTextSize(13);
+        weatherView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        weatherView.setLetterSpacing(0.14f);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.topMargin = dp(8);
+        widget.addView(weatherView, wlp);
+        fetchWeather();
         homeLayer.addView(widget, wp);
 
         boolean vertical = prefs.getBoolean("slideVertical", false);
