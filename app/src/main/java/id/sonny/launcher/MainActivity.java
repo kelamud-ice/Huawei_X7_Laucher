@@ -856,7 +856,7 @@ foldPulse();
         int W = root.getWidth(), H = root.getHeight();
         if (W == 0 || H == 0) return;
         int[] rootLoc = new int[2]; root.getLocationOnScreen(rootLoc);
-        float[] wr = rectOf(widgetPanel, rootLoc, W, H);
+        float[] wr = new float[]{0f, 0f, 0f, 0f}; // blok atas kaca drawable, tanpa blur shader
         float[] dr = rectOf(dock, rootLoc, W, H);
         videoView.setGlassRects(wr, dr);
     }
