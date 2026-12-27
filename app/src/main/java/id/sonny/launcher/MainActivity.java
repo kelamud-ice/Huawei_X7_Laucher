@@ -575,6 +575,22 @@ foldPulse();
         dock.setGravity(Gravity.CENTER);
         dock.setBackground(glass(28));
         dock.setElevation(dp(6));
+        dock.setOnDragListener((v, e) -> {
+            if (e.getAction() == android.view.DragEvent.ACTION_DROP
+                    && e.getClipData() != null && e.getClipData().getItemCount() > 0) {
+                String flat = e.getClipData().getItemAt(0).getText().toString();
+                for (AppInfo a : apps) {
+                    if (a.component.flattenToString().equals(flat)) {
+                        java.util.List<AppInfo> list = dockApps();
+                        if (!list.contains(a)) {
+                            list.add(a); saveDock(list); fillHome();
+                            Toast.makeText(this, a.label + " masuk dock", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+            }
+            return true;
+        });
         dock.setPadding(dp(10), dp(10), dp(10), dp(10));
         LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
         dp2.topMargin = dp(12);
@@ -646,7 +662,9 @@ foldPulse();
         cell.setOnLongClickListener(v -> {
             android.content.ClipData clip = android.content.ClipData.newPlainText(
                     "app", a.component.flattenToString());
+            if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
             v.startDragAndDrop(clip, new View.DragShadowBuilder(v), null, 0);
+            Toast.makeText(this, "Seret ke dock bawah", Toast.LENGTH_SHORT).show();
             return true;
         });
         return cell;
