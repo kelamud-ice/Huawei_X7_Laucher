@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private android.widget.HorizontalScrollView pager;
     private LinearLayout widgetPanel;
     private View foldOverlay;
+    private View edgeLeft, edgeRight, edgeTop, edgeBottom;
     private LinearLayout dock;
     private TextView clockView;
     private GlassVideoView videoView;
@@ -139,6 +140,20 @@ foldPulse();
             handler.postDelayed(this, 90);
         }
     };
+
+    private View edgeView(android.graphics.drawable.GradientDrawable.Orientation o) {
+        View v = new View(this);
+        v.setBackground(new android.graphics.drawable.GradientDrawable(o,
+                new int[]{Color.argb(150, 200, 220, 255), Color.TRANSPARENT}));
+        v.setAlpha(0f); v.setClickable(false);
+        return v;
+    }
+
+    private void edgeBlur(float left, float right, float top, float bottom) {
+        if (edgeLeft == null) return;
+        edgeLeft.setAlpha(left); edgeRight.setAlpha(right);
+        edgeTop.setAlpha(top); edgeBottom.setAlpha(bottom);
+    }
 
     private void foldPulse() {
         handler.postDelayed(() -> {
@@ -255,6 +270,17 @@ foldPulse();
         foldOverlay.setAlpha(0f);
         foldOverlay.setClickable(false);
         root.addView(foldOverlay, new FrameLayout.LayoutParams(-1, -1));
+        edgeLeft = edgeView(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT);
+        edgeRight = edgeView(android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT);
+        edgeTop = edgeView(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);
+        edgeBottom = edgeView(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP);
+        FrameLayout.LayoutParams el = new FrameLayout.LayoutParams(dp(56), -1);
+        root.addView(edgeLeft, el);
+        FrameLayout.LayoutParams er = new FrameLayout.LayoutParams(dp(56), -1);
+        er.gravity = Gravity.RIGHT; root.addView(edgeRight, er);
+        root.addView(edgeTop, new FrameLayout.LayoutParams(-1, dp(72)));
+        FrameLayout.LayoutParams eb = new FrameLayout.LayoutParams(-1, dp(72));
+        eb.gravity = Gravity.BOTTOM; root.addView(edgeBottom, eb);
 
         clockView = new TextView(this);
         clockView.setTextColor(Color.WHITE);
@@ -305,8 +331,13 @@ foldPulse();
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
                 downX[0] = e.getX();
                 startPage[0] = Math.round((float) pager.getScrollX() / pageW);
+            } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                float dxm = e.getX() - downX[0];
+                float a = Math.min(0.85f, Math.abs(dxm) / dp(140));
+                edgeBlur(dxm > 0 ? a : 0f, dxm < 0 ? a : 0f, 0f, 0f);
             } else if (e.getAction() == MotionEvent.ACTION_UP
                     || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                edgeBlur(0f, 0f, 0f, 0f);
                 float dx = e.getX() - downX[0];
                 int page = startPage[0];
                 // Swipe ringan saja (24dp) sudah pindah halaman.
@@ -334,7 +365,14 @@ foldPulse();
         dock.setPadding(dp(10), dp(10), dp(10), dp(10));
         LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
         dp2.topMargin = dp(12);
-        homeLayer.addView(dock, dp2);
+        if (prefs.getBoolean("slideVertical", false)) {
+            FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-1, -2);
+            dockLp.gravity = Gravity.BOTTOM;
+            dockLp.leftMargin = dp(20); dockLp.rightMargin = dp(20); dockLp.bottomMargin = dp(16);
+            root.addView(dock, dockLp);
+        } else {
+            homeLayer.addView(dock, dp2);
+        }
 
         buildDrawer();
         fillHome();
