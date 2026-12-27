@@ -1056,7 +1056,10 @@ foldPulse();
             player.setSurface(new Surface(st));
             player.setLooping(mode.equals("loop"));
             player.setVolume(0f, 0f);
-            player.setOnPreparedListener(mp -> { mp.start(); playedThisHome = true; });
+            player.setOnPreparedListener(mp -> {
+                videoView.setVideoSize(mp.getVideoWidth(), mp.getVideoHeight());
+                mp.start(); playedThisHome = true;
+            });
             player.setOnCompletionListener(mp -> {
                 if (!mode.equals("loop")) {
                     // Berhenti di frame terakhir sebagai gambar diam.
