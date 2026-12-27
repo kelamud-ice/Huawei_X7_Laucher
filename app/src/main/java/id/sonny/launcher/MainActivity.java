@@ -238,6 +238,23 @@ foldPulse();
                 String prev = prefs.getString("weatherDesc", "");
                 prefs.edit().putString("weatherText", text)
                         .putString("weatherDesc", desc).apply();
+                text += "\n\u25CF MINUM AIR · JANGAN LUPA 1 GELAS";
+                try {
+                    android.media.session.MediaSessionManager msm =
+                            (android.media.session.MediaSessionManager)
+                                    getSystemService(MEDIA_SESSION_SERVICE);
+                    java.util.List<android.media.session.MediaController> sessions =
+                            msm.getActiveSessions(null);
+                    if (!sessions.isEmpty()) {
+                        android.media.MediaMetadata md = sessions.get(0).getMetadata();
+                        if (md != null) {
+                            String title = md.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+                            String artist = md.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+                            if (title != null) text += "\n\u25CF MUSIK · " + title
+                                    + (artist != null ? " - " + artist : "");
+                        }
+                    }
+                } catch (Exception ignored3) {}
                 final String ftext = text;
                 runOnUiThread(() -> { if (weatherView != null) weatherView.setText(ftext); });
                 if (!prev.isEmpty() && !prev.equals(desc)) notifyWeather(desc, temp);
@@ -437,6 +454,11 @@ foldPulse();
         w2.setTypeface(android.graphics.Typeface.MONOSPACE);
         w2.setLetterSpacing(0.12f);
         widget.addView(w1); widget.addView(w2);
+        TextView eyes = new TextView(this);
+        eyes.setText("\u25C9  \u25C9");
+        eyes.setTextColor(Color.WHITE); eyes.setTextSize(20);
+        eyes.setGravity(Gravity.CENTER);
+        widget.addView(eyes);
         weatherView = new TextView(this);
         weatherView.setText(prefs.getString("weatherText", "CUACA · MEMUAT..."));
         weatherView.setTextColor(Color.WHITE); weatherView.setTextSize(13);
@@ -502,6 +524,7 @@ foldPulse();
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER);
         dock.setBackground(glass(30));
+        dock.setElevation(dp(6));
         dock.setPadding(dp(10), dp(10), dp(10), dp(10));
         LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(-1, -2);
         dp2.topMargin = dp(12);
