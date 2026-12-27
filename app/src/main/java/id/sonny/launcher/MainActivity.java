@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         playedThisHome = false;
+        handler.post(widthWatcher);
         maybePlayVideo(true);
     }
 
@@ -145,7 +146,8 @@ public class MainActivity extends Activity {
 
     private void applyFoldBlur(float radius) {
         if (foldOverlay != null) {
-            foldOverlay.setAlpha(Math.min(0.85f, radius / 34f));
+            foldOverlay.bringToFront();
+            foldOverlay.setAlpha(Math.min(0.9f, radius / 34f));
         }
         if (homeLayer == null) return;
         if (radius < 0.5f) {
@@ -303,6 +305,8 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
         root.post(this::syncGlassRects);
+        handler.postDelayed(this::syncGlassRects, 350);
+        handler.postDelayed(this::syncGlassRects, 900);
         final int builtWidth = getResources().getDisplayMetrics().widthPixels;
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
             int w = r - l;
