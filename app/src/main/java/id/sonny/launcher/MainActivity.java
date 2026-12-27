@@ -643,8 +643,72 @@ foldPulse();
             cell.addView(tv, new LinearLayout.LayoutParams(-1, -2));
         }
         cell.setOnClickListener(v -> launch(a));
-        cell.setOnLongClickListener(v -> { showAppMenu(a); return true; });
+        cell.setOnLongClickListener(v -> {
+            android.content.ClipData clip = android.content.ClipData.newPlainText(
+                    "app", a.component.flattenToString());
+            v.startDragAndDrop(clip, new View.DragShadowBuilder(v), null, 0);
+            return true;
+        });
         return cell;
+    }
+
+    private java.util.List<AppInfo> dockApps() {
+        java.util.List<AppInfo> out = new java.util.ArrayList<>();
+        String saved = prefs.getString("dockApps", "");
+        if (!saved.isEmpty()) {
+            for (String flat : saved.split(",")) {
+                for (AppInfo a : apps) {
+                    if (a.component.flattenToString().equals(flat)) out.add(a);
+                }
+            }
+        }
+        if (out.isEmpty()) {
+            int n = Math.min(apps.size(), innerScreen() ? 6 : 4);
+            for (int i = 0; i < n; i++) out.add(apps.get(i));
+        }
+        return out;
+    }
+
+    private void saveDock(java.util.List<AppInfo> list) {
+        StringBuilder sb = new StringBuilder();
+        for (AppInfo a : list) {
+            if (sb.length() > 0) sb.append(",");
+            sb.append(a.component.flattenToString());
+        }
+        prefs.edit().putString("dockApps", sb.toString()).apply();
+    }
+
+    private View dockCell(AppInfo a) {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.addView(appCell(a, false));
+        TextView minus = new TextView(this);
+        minus.setText("\u2212");
+        minus.setTextColor(Color.WHITE); minus.setTextSize(14);
+        minus.setGravity(Gravity.CENTER);
+        GradientDrawable red = new GradientDrawable();
+        red.setShape(GradientDrawable.OVAL);
+        red.setColor(Color.rgb(255, 59, 48));
+        minus.setBackground(red);
+        minus.setVisibility(View.GONE);
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(dp(22), dp(22));
+        mlp.gravity = Gravity.TOP | Gravity.RIGHT;
+        wrap.addView(minus, mlp);
+        minus.setOnClickListener(v -> {
+            java.util.List<AppInfo> list = dockApps();
+            list.remove(a); saveDock(list); fillHome();
+        });
+        // Tahan 4 detik ala iPhone: tombol merah muncul.
+        wrap.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                handler.postDelayed(() -> minus.setVisibility(View.VISIBLE), 4000);
+            }
+            if (e.getAction() == MotionEvent.ACTION_UP
+                    || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                handler.removeCallbacksAndMessages(null);
+            }
+            return false;
+        });
+        return wrap;
     }
 
     private void fillHome() {
@@ -660,10 +724,8 @@ foldPulse();
             }
             pagesRow.addView(grid, new LinearLayout.LayoutParams(-1, -2));
             dock.removeAllViews();
-            int dc = Math.min(apps.size(), innerScreen() ? 6 : 4);
-            for (int i = 0; i < dc; i++) {
-                dock.addView(appCell(apps.get(i), false),
-                        new LinearLayout.LayoutParams(0, -2, 1f));
+            for (AppInfo a : dockApps()) {
+                dock.addView(dockCell(a), new LinearLayout.LayoutParams(0, -2, 1f));
             }
             return;
         }
@@ -684,11 +746,23 @@ foldPulse();
             pagesRow.addView(grid, new LinearLayout.LayoutParams(pageW, -1));
         }
         dock.removeAllViews();
-        int dockCount = Math.min(apps.size(), innerScreen() ? 6 : 4);
-        for (int i = 0; i < dockCount; i++) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-            dock.addView(appCell(apps.get(i), false), lp);
+        for (AppInfo a : dockApps()) {
+            dock.addView(dockCell(a), new LinearLayout.LayoutParams(0, -2, 1f));
         }
+        // Drop ikon dari slider ke dock.
+        dock.setOnDragListener((v, e) -> {
+            if (e.getAction() == android.view.DragEvent.ACTION_DROP) {
+                String flat = e.getClipData().getItemAt(0).getText().toString();
+                for (AppInfo a : apps) {
+                    if (a.component.flattenToString().equals(flat)) {
+                        java.util.List<AppInfo> list = dockApps();
+                        if (!list.contains(a)) { list.add(a); saveDock(list); fillHome(); }
+                    }
+                }
+                return true;
+            }
+            return true;
+        });
     }
 
     private void buildDrawer() {
