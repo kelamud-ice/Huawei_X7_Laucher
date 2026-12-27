@@ -357,6 +357,21 @@ foldPulse();
         Collections.sort(apps, (x, y) -> x.label.compareToIgnoreCase(y.label));
     }
 
+    private android.graphics.drawable.Drawable liquidGlass(int radius) {
+        GradientDrawable base = glass(radius);
+        GradientDrawable spec = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.argb(90, 255, 255, 255), Color.argb(18, 255, 255, 255),
+                        Color.TRANSPARENT, Color.argb(36, 0, 0, 0)});
+        spec.setCornerRadius(dp(radius));
+        GradientDrawable rim = new GradientDrawable();
+        rim.setCornerRadius(dp(radius));
+        rim.setColor(Color.TRANSPARENT);
+        rim.setStroke(dp(1), Color.argb(170, 255, 255, 255));
+        return new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{base, spec, rim});
+    }
+
     private GradientDrawable glass(int radius) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(dp(radius));
@@ -445,7 +460,7 @@ foldPulse();
         // Blok kiri: cuaca, blok kanan: jam dot-matrix, keduanya kaca transparan seperti dock.
         LinearLayout leftBlock = new LinearLayout(this);
         leftBlock.setOrientation(LinearLayout.VERTICAL);
-        leftBlock.setBackground(glass(28));
+        leftBlock.setBackground(liquidGlass(28));
         leftBlock.setElevation(dp(6));
         leftBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
         WeatherIconView weatherIcon = new WeatherIconView(this);
@@ -500,7 +515,7 @@ foldPulse();
         LinearLayout rightBlock = new LinearLayout(this);
         rightBlock.setOrientation(LinearLayout.VERTICAL);
         rightBlock.setGravity(Gravity.CENTER);
-        rightBlock.setBackground(glass(28));
+        rightBlock.setBackground(liquidGlass(28));
         rightBlock.setElevation(dp(6));
         rightBlock.setPadding(dp(18), dp(16), dp(18), dp(16));
         TextView bigClock = new TextView(this);
