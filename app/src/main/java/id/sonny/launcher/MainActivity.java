@@ -238,7 +238,8 @@ foldPulse();
                 String prev = prefs.getString("weatherDesc", "");
                 prefs.edit().putString("weatherText", text)
                         .putString("weatherDesc", desc).apply();
-                runOnUiThread(() -> { if (weatherView != null) weatherView.setText(text); });
+                final String ftext = text;
+                runOnUiThread(() -> { if (weatherView != null) weatherView.setText(ftext); });
                 if (!prev.isEmpty() && !prev.equals(desc)) notifyWeather(desc, temp);
             } catch (Exception ignored) {}
         }).start();
