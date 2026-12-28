@@ -796,6 +796,22 @@ foldPulse();
         FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(dp(24), dp(24));
         mlp.gravity = Gravity.TOP | Gravity.RIGHT;
         wrap.addView(minus, mlp);
+        wrap.setOnDragListener((v, e) -> {
+            if (e.getAction() == android.view.DragEvent.ACTION_DROP
+                    && e.getClipData() != null && e.getClipData().getItemCount() > 0) {
+                String flat = e.getClipData().getItemAt(0).getText().toString();
+                java.util.List<AppInfo> list = dockApps();
+                AppInfo dragged = null;
+                for (AppInfo x : list) if (x.component.flattenToString().equals(flat)) dragged = x;
+                if (dragged != null && dragged != a) {
+                    list.remove(dragged);
+                    list.add(list.indexOf(a), dragged);
+                    saveDock(list); fillHome();
+                    Toast.makeText(this, "Urutan dock diubah", Toast.LENGTH_SHORT).show();
+                }
+            }
+            return true;
+        });
         minus.setOnClickListener(v -> {
             java.util.List<AppInfo> list = dockApps();
             list.remove(a); saveDock(list); fillHome();
@@ -812,7 +828,14 @@ foldPulse();
                     || e.getAction() == MotionEvent.ACTION_CANCEL) handler.removeCallbacks(showMinus);
             return false;
         });
-        cell.setOnLongClickListener(v -> { minus.setVisibility(View.VISIBLE); return true; });
+        cell.setOnLongClickListener(v -> {
+            android.content.ClipData clip = android.content.ClipData.newPlainText(
+                    "dock", a.component.flattenToString());
+            if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+            v.startDragAndDrop(clip, new View.DragShadowBuilder(v), null, 0);
+            Toast.makeText(this, "Seret ke posisi baru di dock", Toast.LENGTH_SHORT).show();
+            return true;
+        });
         return wrap;
     }
 
