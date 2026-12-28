@@ -626,11 +626,12 @@ foldPulse();
             }
             return true;
         });
-        dock.setPadding(dp(10), dp(8), dp(10), dp(8));
+        dock.setPadding(dp(8), dp(8), dp(8), dp(8));
         dock.setClipChildren(false); dock.setClipToPadding(false);
         android.widget.HorizontalScrollView dockScroll =
                 new android.widget.HorizontalScrollView(this);
         dockScroll.setHorizontalScrollBarEnabled(false);
+        dockScroll.setFillViewport(true);
         dockScroll.setClipChildren(false); dockScroll.setClipToPadding(false);
         dockRow = new LinearLayout(this);
         dockRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -712,7 +713,7 @@ foldPulse();
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
-        cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        cell.setPadding(dp(8), dp(8), dp(8), dp(8));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
         iv.setElevation(dp(1));
@@ -822,7 +823,7 @@ foldPulse();
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
-        cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        cell.setPadding(dp(8), dp(8), dp(8), dp(8));
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
         iv.setElevation(dp(1));
@@ -1028,7 +1029,7 @@ foldPulse();
             pagesRow.addView(grid, new LinearLayout.LayoutParams(-1, -2));
             dockRow.removeAllViews();
             int vis = innerScreen() ? 10 : 5;
-            int cw = dp(74);
+            int cw = dp(72);
             for (AppInfo a : dockApps()) {
                 dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
             }
@@ -1056,7 +1057,7 @@ foldPulse();
         }
         dockRow.removeAllViews();
         int vis = innerScreen() ? 10 : 5;
-        int cw = dp(74);
+        int cw = dp(72);
         for (AppInfo a : dockApps()) {
             dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
         }
