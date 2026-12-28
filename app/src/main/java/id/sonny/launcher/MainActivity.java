@@ -1131,6 +1131,57 @@ foldPulse();
                 }).show();
     }
 
+
+    private String categoryOf(AppInfo a) {
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager()
+                    .getApplicationInfo(a.component.getPackageName(), 0);
+            switch (ai.category) {
+                case android.content.pm.ApplicationInfo.CATEGORY_GAME: return "Game";
+                case android.content.pm.ApplicationInfo.CATEGORY_AUDIO: return "Musik";
+                case android.content.pm.ApplicationInfo.CATEGORY_VIDEO: return "Foto & Video";
+                case android.content.pm.ApplicationInfo.CATEGORY_IMAGE: return "Foto & Video";
+                case android.content.pm.ApplicationInfo.CATEGORY_SOCIAL: return "Sosial";
+                case android.content.pm.ApplicationInfo.CATEGORY_NEWS: return "Berita";
+                case android.content.pm.ApplicationInfo.CATEGORY_MAPS: return "Peta";
+                case android.content.pm.ApplicationInfo.CATEGORY_PRODUCTIVITY: return "Produktivitas";
+            }
+        } catch (Exception ignored) {}
+        String n = (a.label + " " + a.component.getPackageName()).toLowerCase();
+        if (n.contains("bank") || n.contains("wallet") || n.contains("dana")
+                || n.contains("ovo") || n.contains("pay")) return "Keuangan";
+        if (n.contains("chat") || n.contains("whatsapp") || n.contains("telegram")) return "Sosial";
+        if (n.contains("game") || n.contains("racing")) return "Game";
+        if (n.contains("music") || n.contains("spotify")) return "Musik";
+        if (n.contains("camera") || n.contains("photo") || n.contains("gallery")) return "Foto & Video";
+        return "Lainnya";
+    }
+
+    private void showCategoryFolderPicker() {
+        java.util.Map<String, java.util.List<AppInfo>> byCat = new java.util.TreeMap<>();
+        for (AppInfo a : apps) {
+            byCat.computeIfAbsent(categoryOf(a), k -> new java.util.ArrayList<>()).add(a);
+        }
+        String[] cats = byCat.keySet().toArray(new String[0]);
+        String[] labels = new String[cats.length];
+        boolean[] checked = new boolean[cats.length];
+        for (int i = 0; i < cats.length; i++) {
+            labels[i] = cats[i] + " (" + byCat.get(cats[i]).size() + " aplikasi)";
+        }
+        new AlertDialog.Builder(this).setTitle("Folder dari kategori mana?")
+                .setMultiChoiceItems(labels, checked, (d, w, isChecked) -> checked[w] = isChecked)
+                .setPositiveButton("Buat folder", (d, x) -> {
+                    java.util.Map<String, java.util.List<AppInfo>> map = folders();
+                    for (int i = 0; i < cats.length; i++) {
+                        if (checked[i]) map.put(cats[i], byCat.get(cats[i]));
+                    }
+                    saveFolders(map); fillHome();
+                    Toast.makeText(this, "Folder kategori dibuat, sisa aplikasi tetap di slider",
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Batal", null).show();
+    }
+
     private void showSettings() {
         String[] items = {
                 "Aktifkan badge notifikasi",
@@ -1143,7 +1194,8 @@ foldPulse();
                 prefs.getBoolean("slideVertical", false)
                         ? "Arah slide: atas-bawah" : "Arah slide: samping",
                 prefs.getBoolean("foldPortal", false)
-                        ? "Transisi layar: portal ikon" : "Transisi layar: blur"
+                        ? "Transisi layar: portal ikon" : "Transisi layar: blur",
+                "Buat folder dari kategori aplikasi"
         };
         new AlertDialog.Builder(this).setTitle("Pengaturan Sonny Launcher")
                 .setItems(items, (d, w) -> {
@@ -1168,6 +1220,7 @@ foldPulse();
                             stopVideo();
                             Toast.makeText(this, "Wallpaper video dihapus", Toast.LENGTH_SHORT).show();
                             break;
+                        case 9: showCategoryFolderPicker(); break;
                         case 8:
                             prefs.edit().putBoolean("foldPortal",
                                     !prefs.getBoolean("foldPortal", false)).apply();
