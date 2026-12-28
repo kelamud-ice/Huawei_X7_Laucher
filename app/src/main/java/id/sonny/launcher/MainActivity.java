@@ -369,6 +369,14 @@ foldPulse();
         Collections.sort(apps, (x, y) -> x.label.compareToIgnoreCase(y.label));
     }
 
+    private GradientDrawable darkGlass(int radiusDp) {
+        GradientDrawable g = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.argb(153, 20, 20, 24), Color.argb(153, 8, 8, 12)});
+        g.setCornerRadius(dp(radiusDp));
+        return g;
+    }
+
     private android.graphics.drawable.Drawable liquidGlass(int radius) {
         GradientDrawable base = glass(radius);
         GradientDrawable spec = new GradientDrawable(
