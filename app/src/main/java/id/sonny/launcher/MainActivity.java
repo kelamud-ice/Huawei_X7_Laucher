@@ -975,7 +975,29 @@ foldPulse();
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.setBackground(darkGlass(20));
         scroll.addView(grid);
-        AlertDialog folderDialog = new AlertDialog.Builder(this).setTitle(name).setView(scroll)
+        TextView titleView = new TextView(this);
+        titleView.setText(name);
+        titleView.setTextColor(Color.WHITE);
+        titleView.setTextSize(20);
+        titleView.setPadding(dp(24), dp(20), dp(24), dp(8));
+        titleView.setOnClickListener(v -> {
+            android.widget.EditText input = new android.widget.EditText(this);
+            input.setText(name);
+            input.setSelection(name.length());
+            new AlertDialog.Builder(this).setTitle("Ganti nama folder").setView(input)
+                    .setPositiveButton("Simpan", (d, x) -> {
+                        String newName = input.getText().toString().trim();
+                        if (!newName.isEmpty() && !newName.equals(name)) {
+                            java.util.Map<String, java.util.List<AppInfo>> map = folders();
+                            java.util.List<AppInfo> m = map.remove(name);
+                            if (m != null) { map.put(newName, m); saveFolders(map); }
+                            titleView.setText(newName);
+                            fillHome();
+                        }
+                    }).setNegativeButton("Batal", null).show();
+        });
+        AlertDialog folderDialog = new AlertDialog.Builder(this)
+                .setCustomTitle(titleView).setView(scroll)
                 .setNegativeButton("Bubarkan folder", (d, x) -> {
                     java.util.Map<String, java.util.List<AppInfo>> map = folders();
                     map.remove(name); saveFolders(map); fillHome();
