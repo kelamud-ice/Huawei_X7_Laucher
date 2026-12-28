@@ -1237,9 +1237,21 @@ foldPulse();
                 "Buat folder dari kategori aplikasi"
         };
         android.widget.ListView listView = new android.widget.ListView(this);
-        listView.setBackground(darkGlass(20));
-        listView.setAdapter(new android.widget.ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1, items));
+        listView.setBackground(darkGlass(16));
+        listView.setDivider(new android.graphics.drawable.ColorDrawable(
+                Color.argb(31, 255, 255, 255)));
+        listView.setDividerHeight(1);
+        listView.setPadding(dp(4), dp(8), dp(4), dp(8));
+        listView.setAdapter(new android.widget.ArrayAdapter<String>(this,
+                android.R.layout.simple_list_item_1, items) {
+            public View getView(int pos, View convert, android.view.ViewGroup parent) {
+                TextView tv = (TextView) super.getView(pos, convert, parent);
+                tv.setTextColor(Color.WHITE);
+                tv.setTextSize(17);
+                tv.setPadding(dp(16), dp(14), dp(16), dp(14));
+                return tv;
+            }
+        });
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Pengaturan Sonny Launcher").setView(listView).create();
         listView.setOnItemClickListener((parent, view, w, id) -> {
