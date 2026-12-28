@@ -18,11 +18,10 @@ public class WeatherIconView extends View {
 
     private void cloud(Canvas cv, float cx, float cy, float s) {
         Path path = new Path();
-        path.moveTo(cx - 1.5f * s, cy + 0.7f * s);
-        path.arcTo(cx - 1.9f * s, cy - 0.1f * s, cx - 0.7f * s, cy + 0.9f * s, 90, 160, false);
-        path.arcTo(cx - 1.1f * s, cy - 1.0f * s, cx + 0.5f * s, cy + 0.5f * s, 180, 150, false);
-        path.arcTo(cx + 0.3f * s, cy - 0.6f * s, cx + 1.7f * s, cy + 0.8f * s, 220, 140, false);
-        path.lineTo(cx - 1.5f * s, cy + 0.7f * s);
+        path.moveTo(cx - 1.45f * s, cy + 0.65f * s);
+        path.arcTo(cx - 1.85f * s, cy - 0.15f * s, cx - 0.65f * s, cy + 0.75f * s, 90, 175, false);
+        path.arcTo(cx - 1.05f * s, cy - 1.05f * s, cx + 0.55f * s, cy + 0.35f * s, 180, 165, false);
+        path.arcTo(cx + 0.35f * s, cy - 0.55f * s, cx + 1.75f * s, cy + 0.75f * s, 210, 150, false);
         path.close();
         cv.drawPath(path, p);
     }
