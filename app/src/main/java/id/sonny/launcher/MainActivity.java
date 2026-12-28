@@ -995,7 +995,7 @@ foldPulse();
             grid.addView(appCell(a, true), lp);
         }
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.setBackground(darkGlass(20));
+        scroll.setBackground(liquidGlass(20));
         scroll.addView(grid);
         AlertDialog folderDialog = new AlertDialog.Builder(this).setTitle(name).setView(scroll)
                 .setNegativeButton("Bubarkan folder", (d, x) -> {
@@ -1234,7 +1234,7 @@ foldPulse();
                 "Buat folder dari kategori aplikasi"
         };
         android.widget.ListView listView = new android.widget.ListView(this);
-        listView.setBackground(darkGlass(20));
+        listView.setBackground(liquidGlass(20));
         listView.setAdapter(new android.widget.ArrayAdapter<>(this,
                 android.R.layout.simple_list_item_1, items));
         AlertDialog dialog = new AlertDialog.Builder(this)
