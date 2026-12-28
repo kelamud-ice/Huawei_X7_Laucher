@@ -759,34 +759,11 @@ foldPulse();
             return true;
         });
         cell.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(this).setTitle(a.label)
-                    .setItems(new String[]{"Buka split screen", "Seret ikon (ke dock / folder)"},
-                            (d, w) -> {
-                                if (w == 0) {
-                                    Intent i = new Intent(Intent.ACTION_MAIN)
-                                            .addCategory(Intent.CATEGORY_LAUNCHER)
-                                            .setComponent(a.component)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                    android.app.ActivityOptions opts =
-                                            android.app.ActivityOptions.makeBasic();
-                                    try {
-                                        android.app.ActivityOptions.class
-                                                .getMethod("setLaunchWindowingMode", int.class)
-                                                .invoke(opts, 3);
-                                    } catch (Exception ignored) {}
-                                    try { startActivity(i, opts.toBundle()); }
-                                    catch (Exception e) { launch(a); }
-                                } else {
-                                    android.content.ClipData clip =
-                                            android.content.ClipData.newPlainText(
-                                                    "app", a.component.flattenToString());
-                                    if (v.getParent() != null)
-                                        v.getParent().requestDisallowInterceptTouchEvent(true);
-                                    v.startDragAndDrop(clip, new View.DragShadowBuilder(v), null, 0);
-                                    Toast.makeText(this, "Seret ke dock bawah atau folder",
-                                            Toast.LENGTH_SHORT).show();
-                                }
-                            }).show();
+            android.content.ClipData clip = android.content.ClipData.newPlainText(
+                    "app", a.component.flattenToString());
+            if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+            v.startDragAndDrop(clip, new View.DragShadowBuilder(v), null, 0);
+            Toast.makeText(this, "Seret ke dock bawah atau folder", Toast.LENGTH_SHORT).show();
             return true;
         });
         return cell;
@@ -1033,6 +1010,7 @@ foldPulse();
             for (AppInfo a : dockApps()) {
                 dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
             }
+            fillRecentDock();
             return;
         }
         int rows = innerScreen() ? 4 : 5;
@@ -1061,6 +1039,7 @@ foldPulse();
         for (AppInfo a : dockApps()) {
             dockRow.addView(dockCell(a), new LinearLayout.LayoutParams(cw, -2));
         }
+        fillRecentDock();
         // Drop ikon dari slider ke dock.
         dock.setOnDragListener((v, e) -> {
             if (e.getAction() == android.view.DragEvent.ACTION_DROP) {
@@ -1075,6 +1054,41 @@ foldPulse();
             }
             return true;
         });
+    }
+
+
+    private void fillRecentDock() {
+        if (!innerScreen()) return;
+        String rec = prefs.getString("recentApps", "");
+        if (rec.isEmpty()) return;
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.argb(60, 255, 255, 255));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(1), dp(48));
+        dlp.gravity = Gravity.CENTER_VERTICAL;
+        dlp.setMargins(dp(6), 0, dp(6), 0);
+        dockRow.addView(divider, dlp);
+        for (String flat : rec.split(",")) {
+            for (AppInfo a : apps) {
+                if (a.component.flattenToString().equals(flat)) {
+                    View cell = dockCell(a);
+                    cell.setOnLongClickListener(v -> {
+                        Intent i = new Intent(Intent.ACTION_MAIN)
+                                .addCategory(Intent.CATEGORY_LAUNCHER)
+                                .setComponent(a.component)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic();
+                        try {
+                            android.app.ActivityOptions.class
+                                    .getMethod("setLaunchWindowingMode", int.class)
+                                    .invoke(opts, 3);
+                            startActivity(i, opts.toBundle());
+                        } catch (Exception e) { launch(a); }
+                        return true;
+                    });
+                    dockRow.addView(cell, new LinearLayout.LayoutParams(dp(72), -2));
+                }
+            }
+        }
     }
 
     private void buildDrawer() {
@@ -1155,6 +1169,13 @@ foldPulse();
                     .setComponent(a.component)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             startActivity(i);
+            String rec = prefs.getString("recentApps", "");
+            java.util.List<String> list = new java.util.ArrayList<>();
+            list.add(a.component.flattenToString());
+            for (String f : rec.split(",")) {
+                if (!f.isEmpty() && !list.contains(f) && list.size() < 5) list.add(f);
+            }
+            prefs.edit().putString("recentApps", String.join(",", list)).apply();
         } catch (Exception e) {
             Toast.makeText(this, "Tidak bisa membuka " + a.label, Toast.LENGTH_SHORT).show();
         }
