@@ -372,7 +372,7 @@ foldPulse();
     private GradientDrawable darkGlass(int radiusDp) {
         GradientDrawable g = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.argb(153, 20, 20, 24), Color.argb(153, 8, 8, 12)});
+                new int[]{Color.argb(210, 28, 28, 34), Color.argb(210, 12, 12, 16)});
         g.setCornerRadius(dp(radiusDp));
         return g;
     }
@@ -995,7 +995,7 @@ foldPulse();
             grid.addView(appCell(a, true), lp);
         }
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.setBackground(liquidGlass(20));
+        scroll.setBackground(darkGlass(20));
         scroll.addView(grid);
         AlertDialog folderDialog = new AlertDialog.Builder(this).setTitle(name).setView(scroll)
                 .setNegativeButton("Bubarkan folder", (d, x) -> {
@@ -1006,6 +1006,9 @@ foldPulse();
         folderDialog.getWindow().setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         folderDialog.getWindow().setDimAmount(0.7f);
+        homeLayer.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                28f, 28f, android.graphics.Shader.TileMode.CLAMP));
+        folderDialog.setOnDismissListener(d -> homeLayer.setRenderEffect(null));
         folderDialog.show();
     }
 
@@ -1234,7 +1237,7 @@ foldPulse();
                 "Buat folder dari kategori aplikasi"
         };
         android.widget.ListView listView = new android.widget.ListView(this);
-        listView.setBackground(liquidGlass(20));
+        listView.setBackground(darkGlass(20));
         listView.setAdapter(new android.widget.ArrayAdapter<>(this,
                 android.R.layout.simple_list_item_1, items));
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -1287,6 +1290,9 @@ foldPulse();
         dialog.getWindow().setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         dialog.getWindow().setDimAmount(0.7f);
+        homeLayer.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                28f, 28f, android.graphics.Shader.TileMode.CLAMP));
+        dialog.setOnDismissListener(d -> homeLayer.setRenderEffect(null));
         dialog.show();
     }
 
