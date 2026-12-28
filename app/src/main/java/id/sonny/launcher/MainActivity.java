@@ -728,6 +728,27 @@ foldPulse();
             cell.addView(tv, new LinearLayout.LayoutParams(-1, -2));
         }
         cell.setOnClickListener(v -> launch(a));
+        cell.setOnDragListener((v, e) -> {
+            if (e.getAction() == android.view.DragEvent.ACTION_DROP
+                    && e.getClipData() != null && e.getClipData().getItemCount() > 0) {
+                String flat = e.getClipData().getItemAt(0).getText().toString();
+                if (!flat.equals(a.component.flattenToString())) {
+                    for (AppInfo dragged : apps) {
+                        if (dragged.component.flattenToString().equals(flat)) {
+                            java.util.Map<String, java.util.List<AppInfo>> map = folders();
+                            for (java.util.List<AppInfo> m : map.values()) m.remove(dragged);
+                            String fname = "Folder " + (map.size() + 1);
+                            java.util.List<AppInfo> members = new java.util.ArrayList<>();
+                            members.add(a); members.add(dragged);
+                            map.put(fname, members);
+                            saveFolders(map); fillHome();
+                            Toast.makeText(this, "Folder dibuat: " + fname, Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+            }
+            return true;
+        });
         cell.setOnLongClickListener(v -> {
             android.content.ClipData clip = android.content.ClipData.newPlainText(
                     "app", a.component.flattenToString());
@@ -839,16 +860,131 @@ foldPulse();
         return wrap;
     }
 
+
+    private java.util.Map<String, java.util.List<AppInfo>> folders() {
+        java.util.Map<String, java.util.List<AppInfo>> out = new java.util.LinkedHashMap<>();
+        String saved = prefs.getString("folders", "");
+        if (saved.isEmpty()) return out;
+        for (String part : saved.split(";")) {
+            String[] kv = part.split("\\|", 2);
+            if (kv.length < 2) continue;
+            java.util.List<AppInfo> members = new java.util.ArrayList<>();
+            for (String flat : kv[1].split(",")) {
+                for (AppInfo a : apps) if (a.component.flattenToString().equals(flat)) members.add(a);
+            }
+            if (!members.isEmpty()) out.put(kv[0], members);
+        }
+        return out;
+    }
+
+    private void saveFolders(java.util.Map<String, java.util.List<AppInfo>> map) {
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, java.util.List<AppInfo>> e : map.entrySet()) {
+            if (sb.length() > 0) sb.append(";");
+            sb.append(e.getKey()).append("|");
+            for (int i = 0; i < e.getValue().size(); i++) {
+                if (i > 0) sb.append(",");
+                sb.append(e.getValue().get(i).component.flattenToString());
+            }
+        }
+        prefs.edit().putString("folders", sb.toString()).apply();
+    }
+
+    private java.util.List<Object> homeItems() {
+        java.util.Map<String, java.util.List<AppInfo>> map = folders();
+        java.util.Set<AppInfo> inFolder = new java.util.HashSet<>();
+        for (java.util.List<AppInfo> m : map.values()) inFolder.addAll(m);
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        java.util.Set<String> placed = new java.util.HashSet<>();
+        for (AppInfo a : apps) {
+            String fname = null;
+            for (java.util.Map.Entry<String, java.util.List<AppInfo>> e : map.entrySet()) {
+                if (e.getValue().contains(a)) fname = e.getKey();
+            }
+            if (fname != null) {
+                if (!placed.contains(fname)) { out.add(fname); placed.add(fname); }
+            } else out.add(a);
+        }
+        return out;
+    }
+
+    private View folderCell(String name, java.util.List<AppInfo> members) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        GridLayout frame = new GridLayout(this);
+        frame.setColumnCount(2);
+        frame.setBackground(liquidGlass(18));
+        frame.setPadding(dp(8), dp(8), dp(8), dp(8));
+        for (int i = 0; i < Math.min(4, members.size()); i++) {
+            ImageView iv = new ImageView(this);
+            iv.setImageBitmap(iconBitmap(members.get(i)));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = dp(20); lp.height = dp(20);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            frame.addView(iv, lp);
+        }
+        cell.addView(frame, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        if (showLabels()) {
+            TextView tv = new TextView(this);
+            tv.setText(name); tv.setTextColor(Color.WHITE); tv.setTextSize(11);
+            tv.setGravity(Gravity.CENTER); tv.setMaxLines(1);
+            tv.setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0));
+            cell.addView(tv, new LinearLayout.LayoutParams(-1, -2));
+        }
+        cell.setOnClickListener(v -> showFolder(name, members));
+        cell.setOnDragListener((v, e) -> {
+            if (e.getAction() == android.view.DragEvent.ACTION_DROP
+                    && e.getClipData() != null && e.getClipData().getItemCount() > 0) {
+                String flat = e.getClipData().getItemAt(0).getText().toString();
+                for (AppInfo a : apps) {
+                    if (a.component.flattenToString().equals(flat) && !members.contains(a)) {
+                        java.util.Map<String, java.util.List<AppInfo>> map = folders();
+                        for (java.util.List<AppInfo> m : map.values()) m.remove(a);
+                        map.get(name).add(a);
+                        saveFolders(map); fillHome();
+                        Toast.makeText(this, a.label + " masuk folder " + name, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+            return true;
+        });
+        return cell;
+    }
+
+    private void showFolder(String name, java.util.List<AppInfo> members) {
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(4);
+        grid.setPadding(dp(16), dp(16), dp(16), dp(16));
+        int w = getResources().getDisplayMetrics().widthPixels;
+        for (AppInfo a : members) {
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = (w - dp(80)) / 4; lp.height = -2;
+            grid.addView(appCell(a, true), lp);
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(grid);
+        new AlertDialog.Builder(this).setTitle(name).setView(scroll)
+                .setNegativeButton("Bubarkan folder", (d, x) -> {
+                    java.util.Map<String, java.util.List<AppInfo>> map = folders();
+                    map.remove(name); saveFolders(map); fillHome();
+                })
+                .setPositiveButton("Tutup", null).show();
+    }
+
     private void fillHome() {
         pagesRow.removeAllViews();
         if (prefs.getBoolean("slideVertical", false)) {
             GridLayout grid = new GridLayout(this);
             grid.setColumnCount(columns());
             int pageW = getResources().getDisplayMetrics().widthPixels;
-            for (AppInfo a : apps) {
+            for (Object item : homeItems()) {
                 GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
                 lp.width = (pageW - dp(40)) / columns(); lp.height = -2;
-                grid.addView(appCell(a, true), lp);
+                grid.addView(item instanceof String
+                        ? folderCell((String) item, folders().get(item))
+                        : appCell((AppInfo) item, true), lp);
             }
             pagesRow.addView(grid, new LinearLayout.LayoutParams(-1, -2));
             dockRow.removeAllViews();
@@ -862,16 +998,20 @@ foldPulse();
         int rows = innerScreen() ? 4 : 5;
         int perPage = columns() * rows;
         int pageW = pager != null && pager.getWidth() > 0 ? pager.getWidth() : getResources().getDisplayMetrics().widthPixels;
-        for (int start = 0; start < apps.size(); start += perPage) {
+        java.util.List<Object> items = homeItems();
+        for (int start = 0; start < items.size(); start += perPage) {
             GridLayout grid = new GridLayout(this);
             grid.setColumnCount(columns());
             grid.setPadding(dp(20), 0, dp(20), 0);
-            int end = Math.min(apps.size(), start + perPage);
+            int end = Math.min(items.size(), start + perPage);
             for (int i = start; i < end; i++) {
                 GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
                 lp.width = (pageW - dp(40)) / columns(); lp.height = 0;
                 lp.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-                grid.addView(appCell(apps.get(i), true), lp);
+                Object item = items.get(i);
+                grid.addView(item instanceof String
+                        ? folderCell((String) item, folders().get(item))
+                        : appCell((AppInfo) item, true), lp);
             }
             pagesRow.addView(grid, new LinearLayout.LayoutParams(pageW, -1));
         }
