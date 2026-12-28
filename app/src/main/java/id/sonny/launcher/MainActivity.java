@@ -283,7 +283,18 @@ foldPulse();
         } catch (Exception ignored) {}
     }
 
+    private void portalAnim() {
+        if (homeLayer == null) return;
+        homeLayer.setScaleX(0.82f); homeLayer.setScaleY(0.82f);
+        homeLayer.setAlpha(0f);
+        homeLayer.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                .setDuration(650)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f))
+                .start();
+    }
+
     private void foldPulse() {
+        if (prefs.getBoolean("foldPortal", false)) { portalAnim(); return; }
         handler.postDelayed(() -> {
             android.animation.ValueAnimator pulse =
                     android.animation.ValueAnimator.ofFloat(40f, 0f);
@@ -967,7 +978,9 @@ foldPulse();
                 "Hapus wallpaper video",
                 "Jadikan launcher default",
                 prefs.getBoolean("slideVertical", false)
-                        ? "Arah slide: atas-bawah" : "Arah slide: samping"
+                        ? "Arah slide: atas-bawah" : "Arah slide: samping",
+                prefs.getBoolean("foldPortal", false)
+                        ? "Transisi layar: portal ikon" : "Transisi layar: blur"
         };
         new AlertDialog.Builder(this).setTitle("Pengaturan Sonny Launcher")
                 .setItems(items, (d, w) -> {
@@ -991,6 +1004,11 @@ foldPulse();
                             prefs.edit().remove("videoUri").apply();
                             stopVideo();
                             Toast.makeText(this, "Wallpaper video dihapus", Toast.LENGTH_SHORT).show();
+                            break;
+                        case 8:
+                            prefs.edit().putBoolean("foldPortal",
+                                    !prefs.getBoolean("foldPortal", false)).apply();
+                            foldPulse();
                             break;
                         case 7:
                             prefs.edit().putBoolean("slideVertical",
