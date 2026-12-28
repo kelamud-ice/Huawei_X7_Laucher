@@ -768,7 +768,11 @@ foldPulse();
                                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                                     android.app.ActivityOptions opts =
                                             android.app.ActivityOptions.makeBasic();
-                                    opts.setLaunchWindowingMode(3);
+                                    try {
+                                        android.app.ActivityOptions.class
+                                                .getMethod("setLaunchWindowingMode", int.class)
+                                                .invoke(opts, 3);
+                                    } catch (Exception ignored) {}
                                     try { startActivity(i, opts.toBundle()); }
                                     catch (Exception e) { launch(a); }
                                 } else {
