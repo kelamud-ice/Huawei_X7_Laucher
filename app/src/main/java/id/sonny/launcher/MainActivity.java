@@ -758,11 +758,30 @@ foldPulse();
             return true;
         });
         cell.setOnLongClickListener(v -> {
-            android.content.ClipData clip = android.content.ClipData.newPlainText(
-                    "app", a.component.flattenToString());
-            if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
-            v.startDragAndDrop(clip, new View.DragShadowBuilder(v), null, 0);
-            Toast.makeText(this, "Seret ke dock bawah", Toast.LENGTH_SHORT).show();
+            new AlertDialog.Builder(this).setTitle(a.label)
+                    .setItems(new String[]{"Buka split screen", "Seret ikon (ke dock / folder)"},
+                            (d, w) -> {
+                                if (w == 0) {
+                                    Intent i = new Intent(Intent.ACTION_MAIN)
+                                            .addCategory(Intent.CATEGORY_LAUNCHER)
+                                            .setComponent(a.component)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    android.app.ActivityOptions opts =
+                                            android.app.ActivityOptions.makeBasic();
+                                    opts.setLaunchWindowingMode(3);
+                                    try { startActivity(i, opts.toBundle()); }
+                                    catch (Exception e) { launch(a); }
+                                } else {
+                                    android.content.ClipData clip =
+                                            android.content.ClipData.newPlainText(
+                                                    "app", a.component.flattenToString());
+                                    if (v.getParent() != null)
+                                        v.getParent().requestDisallowInterceptTouchEvent(true);
+                                    v.startDragAndDrop(clip, new View.DragShadowBuilder(v), null, 0);
+                                    Toast.makeText(this, "Seret ke dock bawah atau folder",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            }).show();
             return true;
         });
         return cell;
