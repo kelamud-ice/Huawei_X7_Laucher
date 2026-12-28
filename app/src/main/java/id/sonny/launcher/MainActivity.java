@@ -1005,7 +1005,7 @@ foldPulse();
                 .setPositiveButton("Tutup", null).create();
         folderDialog.getWindow().setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        folderDialog.getWindow().setDimAmount(0.4f);
+        folderDialog.getWindow().setDimAmount(0.7f);
         folderDialog.show();
     }
 
@@ -1286,7 +1286,7 @@ foldPulse();
         });
         dialog.getWindow().setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        dialog.getWindow().setDimAmount(0.4f);
+        dialog.getWindow().setDimAmount(0.7f);
         dialog.show();
     }
 
