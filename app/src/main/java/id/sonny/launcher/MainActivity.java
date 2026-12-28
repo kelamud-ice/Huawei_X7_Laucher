@@ -966,12 +966,16 @@ foldPulse();
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.setBackground(liquidGlass(20));
         scroll.addView(grid);
-        new AlertDialog.Builder(this).setTitle(name).setView(scroll)
+        AlertDialog folderDialog = new AlertDialog.Builder(this).setTitle(name).setView(scroll)
                 .setNegativeButton("Bubarkan folder", (d, x) -> {
                     java.util.Map<String, java.util.List<AppInfo>> map = folders();
                     map.remove(name); saveFolders(map); fillHome();
                 })
-                .setPositiveButton("Tutup", null).show();
+                .setPositiveButton("Tutup", null).create();
+        folderDialog.getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        folderDialog.getWindow().setDimAmount(0.25f);
+        folderDialog.show();
     }
 
     private void fillHome() {
@@ -1249,6 +1253,9 @@ foldPulse();
                     }
             }
         });
+        dialog.getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        dialog.getWindow().setDimAmount(0.25f);
         dialog.show();
     }
 
