@@ -637,6 +637,7 @@ foldPulse();
         dockRow.setOrientation(LinearLayout.HORIZONTAL);
         dockRow.setGravity(Gravity.CENTER);
         dockRow.setClipChildren(false); dockRow.setClipToPadding(false);
+        dock.setClipChildren(false); dock.setClipToPadding(false);
         dockScroll.addView(dockRow,
                 new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
         dock.addView(dockScroll, new LinearLayout.LayoutParams(-1, -2));
@@ -718,6 +719,7 @@ foldPulse();
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
         cell.setPadding(dp(8), dp(8), dp(8), dp(8));
+        cell.setClipChildren(false); cell.setClipToPadding(false);
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
         iv.setElevation(dp(1));
@@ -805,6 +807,7 @@ foldPulse();
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
         cell.setPadding(dp(8), dp(8), dp(8), dp(8));
+        cell.setClipChildren(false); cell.setClipToPadding(false);
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(iconBitmap(a));
         iv.setElevation(dp(1));
@@ -968,6 +971,7 @@ foldPulse();
 
     private void showFolder(String name, java.util.List<AppInfo> members) {
         GridLayout grid = new GridLayout(this);
+            grid.setClipChildren(false); grid.setClipToPadding(false);
         grid.setColumnCount(4);
         grid.setPadding(dp(16), dp(16), dp(16), dp(16));
         int w = getResources().getDisplayMetrics().widthPixels;
@@ -1017,9 +1021,11 @@ foldPulse();
     }
 
     private void fillHome() {
+        pagesRow.setClipChildren(false); pagesRow.setClipToPadding(false);
         pagesRow.removeAllViews();
         if (prefs.getBoolean("slideVertical", false)) {
             GridLayout grid = new GridLayout(this);
+            grid.setClipChildren(false); grid.setClipToPadding(false);
             grid.setColumnCount(columns());
             int pageW = getResources().getDisplayMetrics().widthPixels;
             for (Object item : homeItems()) {
@@ -1045,6 +1051,7 @@ foldPulse();
         java.util.List<Object> items = homeItems();
         for (int start = 0; start < items.size(); start += perPage) {
             GridLayout grid = new GridLayout(this);
+            grid.setClipChildren(false); grid.setClipToPadding(false);
             grid.setColumnCount(columns());
             grid.setPadding(dp(20), 0, dp(20), 0);
             int end = Math.min(items.size(), start + perPage);
@@ -1134,6 +1141,7 @@ foldPulse();
 
         ScrollView scroll = new ScrollView(this);
         GridLayout grid = new GridLayout(this);
+            grid.setClipChildren(false); grid.setClipToPadding(false);
         grid.setColumnCount(columns());
         scroll.addView(grid, new ScrollView.LayoutParams(-1, -2));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f);
