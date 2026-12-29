@@ -689,6 +689,7 @@ foldPulse();
 
     private FrameLayout badgeWrap(AppInfo a, View icon) {
         FrameLayout wrap = new FrameLayout(this);
+        wrap.setClipChildren(false); wrap.setClipToPadding(false);
         wrap.addView(icon, new FrameLayout.LayoutParams(-1, -1));
         Integer c = BadgeListener.COUNTS.get(a.component.getPackageName());
         if (c != null && c > 0) {
@@ -702,8 +703,11 @@ foldPulse();
             bg.setColor(Color.rgb(255, 59, 48));
             bg.setCornerRadius(dp(10));
             badge.setBackground(bg);
+            badge.setElevation(dp(12));
+            badge.setMinWidth(dp(20)); badge.setMinHeight(dp(20));
             FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-2, -2);
             blp.gravity = Gravity.TOP | Gravity.END;
+            blp.topMargin = -dp(6); blp.rightMargin = -dp(6);
             wrap.addView(badge, blp);
         }
         return wrap;
